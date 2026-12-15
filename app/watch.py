@@ -25,7 +25,11 @@ def honey(value):
 
 
 def tamper(detail):
-    runs = db.q("select id from runs where status='active'")
+    runs = db.q(
+        "select id from runs r where status='active' and (exists(select 1 from attempts where run=r.id and status='running') "
+        "or exists(select 1 from events where run=r.id and kind='api' and at>?))",
+        db.now() - 600,
+    )
     for r in runs:
         db.x("update runs set tamper=tamper+1 where id=?", r["id"])
         db.event("tamper", detail, r["id"])
