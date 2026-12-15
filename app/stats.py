@@ -81,7 +81,7 @@ def mean(xs, key, digits=3):
 def board(benchmark):
     b = catalog.BENCHMARKS.get(benchmark)
     ids = set(b.ids) if b else set()
-    played = db.q("select * from runs where benchmark=? order by id", benchmark)
+    played = db.q("select * from runs where benchmark=? and started is not null order by id", benchmark)
     st = many(played)
     runs = [r for r in played if {c["id"] for c in st[r["id"]]["strip"]} == ids]
     by = defaultdict(list)
