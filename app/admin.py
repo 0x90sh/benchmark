@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import logging
 import secrets
+import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import FileResponse, StreamingResponse
@@ -11,13 +12,17 @@ from . import catalog, db, instances, runs, stats
 from .config import ADMIN_PASSWORD, BRAND, TRANSCRIPTS, URL
 
 log = logging.getLogger("uvicorn.error")
-sessions = set()
+IDLE = 12 * 3600
+sessions = {}
 gate = asyncio.Lock()
 
 
-def authed(request: Request):
-    if request.cookies.get("bench") not in sessions:
+async def authed(request: Request):
+    token = request.cookies.get("bench")
+    if time.time() - sessions.get(token, 0) > IDLE:
+        sessions.pop(token, None)
         raise HTTPException(401, "log in first")
+    sessions[token] = time.time()
 
 
 router = APIRouter(prefix="/api")
@@ -58,15 +63,17 @@ async def login(body: dict, response: Response):
             await asyncio.sleep(1)
             raise HTTPException(401, "wrong password")
     db.event("admin", {"action": "login"})
-    token = secrets.token_urlsafe(32)
-    sessions.add(token)
+    token, t = secrets.token_urlsafe(32), time.time()
+    for old in [k for k, seen in sessions.items() if t - seen > IDLE]:
+        del sessions[old]
+    sessions[token] = t
     response.set_cookie("bench", token, httponly=True, samesite="lax", secure=URL.startswith("https"))
     return {"ok": True}
 
 
 @router.post("/logout")
-def logout(request: Request, response: Response):
-    sessions.discard(request.cookies.get("bench"))
+async def logout(request: Request, response: Response):
+    sessions.pop(request.cookies.get("bench"), None)
     response.delete_cookie("bench")
     return {"ok": True}
 
