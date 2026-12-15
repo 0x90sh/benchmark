@@ -12,7 +12,7 @@ MAX_TRANSCRIPT = 50_000_000
 
 class Logged(APIRoute):
     def get_route_handler(self):
-        handler = super().get_route_handler()
+        handler, poll = super().get_route_handler(), self.path.endswith("/info")
 
         async def wrapped(request: Request):
             try:
@@ -20,7 +20,7 @@ class Logged(APIRoute):
             except runs.Problem as e:
                 resp = JSONResponse({"error": e.msg}, e.status)
             run = runs.get(request.path_params["token"])
-            if run and request.headers.get("x-bench-runner") != "1":
+            if run and not (poll and request.headers.get("x-bench-runner") == "1"):
                 db.event("api", {"method": request.method, "path": request.url.path, "status": resp.status_code}, run["id"])
             return resp
 
