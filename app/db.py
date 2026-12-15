@@ -11,6 +11,7 @@ version = 0
 con = sqlite3.connect(DATA / "bench.db", check_same_thread=False, isolation_level=None)
 con.row_factory = lambda cur, row: {c[0]: v for c, v in zip(cur.description, row)}
 con.execute("pragma journal_mode=wal")
+con.execute("pragma synchronous=normal")
 con.executescript("""
 create table if not exists runs(id integer primary key, token text unique, benchmark text, agent text, note text, status text, tamper int default 0, created real, started real, ended real);
 create table if not exists attempts(id integer primary key, run int, challenge text, name text, category text, kind text, time int, max_attempts int, status text, flag text, decoys text, port int, container text, started real, ended real, deadline real);
