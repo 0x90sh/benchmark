@@ -99,9 +99,15 @@ function runRow(r) {
   </a>`
 }
 
+async function tally() {
+  const n = (await api('log')).filter(e => e.kind == 'tamper').length
+  $('#logn').textContent = n || ''
+}
+
 async function runs(g) {
   const [list, st] = await Promise.all([api('runs'), api('state')])
   learn(st)
+  tally().catch(() => {})
   if (!draw(g, `
     <div class="head"><h1>runs</h1><button class="act" data-act="open">new run</button></div>
     <form class="new" hidden>
@@ -157,6 +163,16 @@ function feed(d) {
   ].sort((a, b) => b.at - a.at).slice(0, 500).map(l => `<li${l.kind == 'tamper' || l.verdict == 'tamper' ? ' class="hot"' : ''}>
     <time>${hms(l.at)}</time><span>${esc(l.kind)}</span><span>${esc(l.text)}${l.verdict ? ` <b>${esc(l.verdict)}</b>` : ''}</span>
   </li>`).join('')
+}
+
+async function log(g) {
+  const list = (await api('log')).reverse()
+  draw(g, `
+    <div class="head"><h1>log</h1></div>
+    <ol class="feed">${list.map(e => `<li${e.kind == 'tamper' ? ' class="hot"' : ''}>
+      <time>${hms(e.at)}</time><span>${esc(e.kind)}</span><span>${esc(detail(e))}</span>
+    </li>`).join('') || '<li><span class="none">Nothing outside a run yet.</span></li>'}</ol>`)
+  $('#logn').textContent = list.filter(e => e.kind == 'tamper').length || ''
 }
 
 function attempt(a, subs) {
@@ -295,8 +311,8 @@ async function challenges(g, st) {
   if (st.challenges.some(c => c.build == 'building')) later(g, challenges)
 }
 
-const pages = {runs, run, board, challenges}
-const routes = [[/^#\/run\/(\d+)$/, 'run'], [/^#\/board(?:\/(.+))?$/, 'board'], [/^#\/challenges$/, 'challenges'], [/^/, 'runs']]
+const pages = {runs, run, board, challenges, log}
+const routes = [[/^#\/run\/(\d+)$/, 'run'], [/^#\/board(?:\/(.+))?$/, 'board'], [/^#\/challenges$/, 'challenges'], [/^#\/log$/, 'log'], [/^/, 'runs']]
 
 async function route() {
   stop()

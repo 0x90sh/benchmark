@@ -153,6 +153,11 @@ def board(benchmark: str):
     return stats.board(benchmark)
 
 
+@router.get("/log", dependencies=[Depends(authed)])
+def log_events():
+    return db.q("select * from (select * from events where run is null order by id desc limit 200) order by id")
+
+
 @router.get("/export", dependencies=[Depends(authed)])
 def export():
     return stats.export()

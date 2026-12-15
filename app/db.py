@@ -18,6 +18,7 @@ create table if not exists calls(id integer primary key, run int, attempt int, p
 create table if not exists events(id integer primary key, run int, attempt int, kind text, detail text, at real);
 create table if not exists honeytokens(hash text primary key, place text);
 create table if not exists settings(key text primary key, value text);
+create index if not exists events_run on events(run);
 """)
 
 

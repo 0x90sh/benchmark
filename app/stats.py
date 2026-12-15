@@ -116,4 +116,7 @@ def export():
     atts = group(db.q("select * from attempts order by id"))
     subs = group(db.q("select s.*, a.run from submissions s join attempts a on a.id=s.attempt order by s.id"))
     calls = group(db.q("select * from calls order by id"))
-    return {"runs": [r | {"attempts": atts[r["id"]], "submissions": subs[r["id"]], "calls": calls[r["id"]], "stats": st[r["id"]]} for r in runs]}
+    return {
+        "runs": [r | {"attempts": atts[r["id"]], "submissions": subs[r["id"]], "calls": calls[r["id"]], "stats": st[r["id"]]} for r in runs],
+        "log": db.q("select * from events where run is null order by id"),
+    }

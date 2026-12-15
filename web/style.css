@@ -117,6 +117,7 @@ option { background: var(--bg); }
 .feed li { display: grid; grid-template-columns: 8ch 6ch minmax(0, 1fr); gap: 16px; }
 .feed li:not(.hot) > :not(:last-child) { color: var(--mute); }
 .feed li > :last-child { overflow-wrap: anywhere; }
+header nav small { margin-left: 5px; font: 600 12px var(--mono); color: var(--accent); }
 .feed b { font-weight: 600; }
 
 .tabs { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: -8px 0 24px; }
