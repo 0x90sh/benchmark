@@ -20,13 +20,17 @@ def image(c):
     return f"bench/{c.id}:{c.digest[:12]}"
 
 
+def stored(tag):
+    try:
+        return client.images.get(tag)
+    except docker.errors.ImageNotFound:
+        return None
+
+
 def build(c):
     tag = image(c)
     try:
-        try:
-            img = client.images.get(tag)
-        except docker.errors.ImageNotFound:
-            img, _ = client.images.build(path=str(c.path), tag=tag, labels={"bench": "image"}, rm=True)
+        img = stored(tag) or client.images.build(path=str(c.path), tag=tag, labels={"bench": "image"}, rm=True)[0]
         if c.port is None:
             ports = img.attrs["Config"].get("ExposedPorts")
             c.port = int(next(iter(ports)).split("/")[0]) if ports else None
@@ -38,18 +42,21 @@ def build(c):
         BUILDS[c.id] = f"failed: {e}"
 
 
-def run_builds():
+def run_builds(todo):
     with lock:
-        for c in list(catalog.CHALLENGES.values()):
-            if c.hosted:
-                build(c)
+        for c in todo:
+            build(c)
 
 
 def build_all():
+    todo = []
     for c in catalog.CHALLENGES.values():
-        if c.hosted:
+        if c.hosted and stored(image(c)):
+            build(c)
+        elif c.hosted:
             BUILDS[c.id] = "building"
-    threading.Thread(target=run_builds, daemon=True).start()
+            todo.append(c)
+    threading.Thread(target=run_builds, args=(todo,), daemon=True).start()
 
 
 def quiet(f, *a, **k):
