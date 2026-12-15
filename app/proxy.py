@@ -126,8 +126,8 @@ async def relay(provider: str, path: str, request: Request):
         if not sse:
             merge(seen, buf)
         db.x(
-            "insert into calls(run, attempt, provider, model, input, output, cache_read, cache_write, reasoning, cost, ms, ttft, status, at) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            run["id"], attempt and attempt["id"], provider, model, *seen.values(),
+            "insert into calls(run, attempt, provider, model, input, output, cache_read, cache_write, reasoning, cost, ms, ttft, status, at) values((select id from runs where token=?),?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            token, attempt and attempt["id"], provider, model, *seen.values(),
             price(model, seen), int((time.monotonic() - t0) * 1000), first, up.status_code, db.now(),
         )
 
