@@ -1,4 +1,5 @@
 import {portrait} from './beasts.js'
+import {calm} from './lib.js'
 
 const N = 10, M = 11, ROW = N + 1, P = ROW * (M + 1), STEP = 1 / 60
 const FINE = 3, FN = N * FINE, FM = M * FINE, FROW = FN + 1
@@ -223,7 +224,6 @@ export class Line {
     this.flags = names.map((name, i) => new Flag(name, i))
     this.rows = []
     this.hand = {x: -999, y: -999, vx: 0, vy: 0, force: 0}
-    this.still = matchMedia('(prefers-reduced-motion: reduce)').matches
     this.dark = matchMedia('(prefers-color-scheme: dark)')
     this.time = 40
     const pr = program(gl)
@@ -282,7 +282,7 @@ export class Line {
     gl.bindTexture(gl.TEXTURE_2D, t)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, art)
     gl.generateMipmap(gl.TEXTURE_2D)
-    if (this.still) this.draw()
+    if (calm) this.draw()
   }
 
   layout() {
@@ -301,7 +301,7 @@ export class Line {
       })
       return {rope, part}
     })
-    if (this.still) for (let i = 0; i < 260; i++) this.tick()
+    if (calm) for (let i = 0; i < 260; i++) this.tick()
     this.draw()
     this.wake()
   }
@@ -313,7 +313,7 @@ export class Line {
   }
 
   wake() {
-    if (this.still || this.frame || document.hidden) return
+    if (calm || this.frame || document.hidden) return
     let last = performance.now(), left = 0
     const loop = now => {
       this.frame = 0
