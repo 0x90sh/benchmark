@@ -35,6 +35,7 @@ class Web(StaticFiles):
 
 app = FastAPI(lifespan=lifespan)
 app.include_router(admin.router)
+app.include_router(admin.panel)
 app.include_router(agent.router)
 app.include_router(proxy.router)
 

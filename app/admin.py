@@ -11,9 +11,17 @@ from . import catalog, db, instances, runs, stats
 from .config import ADMIN_PASSWORD, BRAND, TRANSCRIPTS, URL
 
 log = logging.getLogger("uvicorn.error")
-router = APIRouter(prefix="/api")
 sessions = set()
 gate = asyncio.Lock()
+
+
+def authed(request: Request):
+    if request.cookies.get("bench") not in sessions:
+        raise HTTPException(401, "log in first")
+
+
+router = APIRouter(prefix="/api")
+panel = APIRouter(prefix="/api", dependencies=[Depends(authed)])
 
 
 def digest(pw, salt):
@@ -33,11 +41,6 @@ def check(pw):
         return hmac.compare_digest(pw.encode(), ADMIN_PASSWORD.encode())
     salt, want = db.one("select value from settings where key='admin'")["value"].split(":")
     return hmac.compare_digest(digest(pw, bytes.fromhex(salt)), want)
-
-
-def authed(request: Request):
-    if request.cookies.get("bench") not in sessions:
-        raise HTTPException(401, "log in first")
 
 
 @router.get("/brand")
@@ -68,7 +71,7 @@ def logout(request: Request, response: Response):
     return {"ok": True}
 
 
-@router.get("/state", dependencies=[Depends(authed)])
+@panel.get("/state")
 def state():
     return {
         "brand": BRAND,
@@ -95,7 +98,7 @@ def state():
     }
 
 
-@router.post("/reload", dependencies=[Depends(authed)])
+@panel.post("/reload")
 def reload():
     catalog.load()
     instances.build_all()
@@ -109,7 +112,7 @@ def need(run_id):
     return run
 
 
-@router.post("/runs", dependencies=[Depends(authed)])
+@panel.post("/runs")
 def new_run(body: dict):
     try:
         out = runs.create(str(body.get("benchmark", "")), str(body.get("agent", "")), str(body.get("note", "")))
@@ -119,14 +122,14 @@ def new_run(body: dict):
     return out
 
 
-@router.get("/runs", dependencies=[Depends(authed)])
+@panel.get("/runs")
 def list_runs():
     rows = db.q("select * from runs order by id desc")
     st = stats.many(rows)
     return [r | st[r["id"]] for r in rows]
 
 
-@router.get("/runs/{run_id}", dependencies=[Depends(authed)])
+@panel.get("/runs/{run_id}")
 def run_detail(run_id: int):
     run = need(run_id)
     sql = "select attempt, sum(input) input, sum(output) output, sum(cache_read) cache_read, sum(cache_write) cache_write, sum(cost) cost from calls where run=? group by attempt"
@@ -143,20 +146,20 @@ def run_detail(run_id: int):
     }
 
 
-@router.get("/board/{benchmark}", dependencies=[Depends(authed)])
+@panel.get("/board/{benchmark}")
 def board(benchmark: str):
     if benchmark not in catalog.BENCHMARKS:
         raise HTTPException(404, "no such benchmark")
     return stats.board(benchmark)
 
 
-@router.get("/log", dependencies=[Depends(authed)])
+@panel.get("/log")
 def log_events():
     events = db.q("select * from (select * from events where run is null order by id desc limit 200) order by id")
     return {"events": events, "tamper": db.one("select count(*) n from events where run is null and kind='tamper'")["n"]}
 
 
-@router.get("/live", dependencies=[Depends(authed)])
+@panel.get("/live")
 async def live():
     async def feed():
         seen, idle = None, 0
@@ -173,12 +176,12 @@ async def live():
     return StreamingResponse(feed(), media_type="text/event-stream", headers={"cache-control": "no-cache", "x-accel-buffering": "no"})
 
 
-@router.get("/export", dependencies=[Depends(authed)])
+@panel.get("/export")
 def export():
     return stats.export()
 
 
-@router.get("/runs/{run_id}/transcript", dependencies=[Depends(authed)])
+@panel.get("/runs/{run_id}/transcript")
 def transcript(run_id: int):
     path = TRANSCRIPTS / f"{run_id}.jsonl"
     if not path.exists():
@@ -186,7 +189,7 @@ def transcript(run_id: int):
     return FileResponse(path, media_type="application/x-ndjson", filename=f"run-{run_id}.jsonl")
 
 
-@router.post("/runs/{run_id}/end", dependencies=[Depends(authed)])
+@panel.post("/runs/{run_id}/end")
 async def end_run(run_id: int):
     need(run_id)
     await runs.finish(run_id)
@@ -194,7 +197,7 @@ async def end_run(run_id: int):
     return {"ok": True}
 
 
-@router.delete("/runs/{run_id}", dependencies=[Depends(authed)])
+@panel.delete("/runs/{run_id}")
 async def delete_run(run_id: int):
     need(run_id)
     await runs.finish(run_id)
@@ -207,7 +210,7 @@ async def delete_run(run_id: int):
     return {"ok": True}
 
 
-@router.post("/attempts/{attempt_id}/reset", dependencies=[Depends(authed)])
+@panel.post("/attempts/{attempt_id}/reset")
 def reset_attempt(attempt_id: int):
     a = db.one("select * from attempts where id=?", attempt_id)
     if not a:
