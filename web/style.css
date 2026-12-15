@@ -208,8 +208,9 @@ input:not([type=radio], [type=range]):focus { outline: 0; box-shadow: 0 0 0 2px 
 
 .facts { display: flex; flex-wrap: wrap; gap: 24px 56px; margin: 38px 0 54px; }
 .facts dt { font-size: 15px; color: var(--soft); }
-.facts dd { font-size: 27px; font-weight: 600; line-height: 1.25; }
+.facts dd { font-size: 27px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .facts dd small { display: block; font-weight: 400; color: var(--soft); min-height: 1.5em; }
+.facts small span { display: block; }
 .facts .bad :is(dt, small) { color: inherit; }
 
 .halves { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 64px; align-items: start; }

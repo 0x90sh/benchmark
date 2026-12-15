@@ -56,6 +56,12 @@ function track(d) {
   </div>`
 }
 
+function models(m, total) {
+  if (m.length == 1) return ['Model', m[0].model, `through ${m[0].provider}`]
+  const share = x => total ? `, ${pct(x.tokens / total)}` : ''
+  return ['Models', plural(m.length, 'model'), html`${m.map(x => html`<span>${x.model} through ${x.provider}${share(x)}</span>`)}`]
+}
+
 function facts(d) {
   const s = d.stats, t = s.tokens, total = t.input + t.output + t.cache_read + t.cache_write
   const list = [
@@ -63,9 +69,10 @@ function facts(d) {
     ['Typical solve', s.median == null ? 'None yet' : dur(s.median), s.median != null && 'median time'],
     ['Wrong flags', s.wrong, s.decoys ? plural(s.decoys, 'was a decoy', 'were decoys') : ''],
     ['Model use', total ? `${kilo(total)} tokens` : 'Not recorded', total ? `${pct(t.cache_read / total)} from cache` : 'Calls did not go through the platform'],
+    d.models.length > 0 && models(d.models, total),
     ['Cost', total ? usd(s.cost) : 'Unknown', s.per_solve ? `${usd(s.per_solve)} per solve` : ''],
   ]
-  return html`<dl class="facts" data-key="facts">${list.map(([k, v, sub]) => html`<div><dt>${k}</dt><dd>${v}<small>${sub}</small></dd></div>`)}
+  return html`<dl class="facts" data-key="facts">${list.filter(Boolean).map(([k, v, sub]) => html`<div><dt>${k}</dt><dd>${v}<small>${sub}</small></dd></div>`)}
     ${s.tamper > 0 && html`<div class="bad"><dt>Tampering</dt><dd>${plural(s.tamper, 'sign')}<small>See what happened below</small></dd></div>`}
   </dl>`
 }

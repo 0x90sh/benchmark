@@ -139,6 +139,7 @@ def run_detail(run_id: int):
         "url": f"{runs.base(run)}/",
         "prompt": runs.prompt(run),
         "stats": stats.run(run_id),
+        "models": db.q("select provider, model, sum(input+output+cache_read+cache_write) tokens from calls where run=? and model!='' group by provider, model order by tokens desc", run_id),
         "attempts": [a | used.get(a["id"], {}) for a in runs.attempts(run_id)],
         "submissions": db.q("select s.* from submissions s join attempts a on a.id=s.attempt where a.run=? order by s.id", run_id),
         "events": db.q("select * from (select * from events where run=? order by id desc limit 500) order by id", run_id),
