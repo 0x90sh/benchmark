@@ -5,6 +5,8 @@ services:
     env_file:
       - path: .env
         required: false
+    environment:
+      PORTS: ${PORTS:-30000-30099}
     ports:
       - "${PORT:-8000}:8000"
       - "${PORTS:-30000-30099}:${PORTS:-30000-30099}"
