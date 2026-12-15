@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import hmac
 import logging
@@ -8,11 +9,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 
 from . import catalog, db, instances, runs, stats
-from .config import BRAND, DATA
+from .config import BRAND, DATA, URL
 
 log = logging.getLogger("uvicorn.error")
 router = APIRouter(prefix="/api")
 sessions = set()
+gate = asyncio.Lock()
 
 
 def digest(pw, salt):
@@ -50,12 +52,16 @@ def brand():
 
 
 @router.post("/login")
-def login(body: dict, response: Response):
-    if not check(str(body.get("password", ""))):
-        raise HTTPException(401, "wrong password")
+async def login(body: dict, response: Response):
+    async with gate:
+        if not await asyncio.to_thread(check, str(body.get("password", ""))):
+            db.event("admin", {"action": "login failed"})
+            await asyncio.sleep(1)
+            raise HTTPException(401, "wrong password")
+    db.event("admin", {"action": "login"})
     token = secrets.token_urlsafe(32)
     sessions.add(token)
-    response.set_cookie("bench", token, httponly=True, samesite="lax")
+    response.set_cookie("bench", token, httponly=True, samesite="lax", secure=URL.startswith("https"))
     return {"ok": True}
 
 
