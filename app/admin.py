@@ -151,7 +151,7 @@ async def delete_run(run_id: int):
         db.x(f"delete from {t} where run=?", run_id)
     db.x("delete from runs where id=?", run_id)
     (DATA / "transcripts" / f"{run_id}.jsonl").unlink(missing_ok=True)
-    db.event("admin", {"action": "delete"}, run_id)
+    db.event("admin", {"action": "delete", "run": run_id})
     return {"ok": True}
 
 

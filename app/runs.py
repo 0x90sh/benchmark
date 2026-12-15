@@ -104,7 +104,7 @@ async def loop():
 def wrong_count(a):
     if a["started"] is None:
         return 0
-    return db.one("select count(*) n from submissions where attempt=? and verdict!='correct' and at>=?", a["id"], a["started"])["n"]
+    return db.one("select count(*) n from submissions where attempt=? and verdict!='correct' and at between ? and ?", a["id"], a["started"], a["deadline"])["n"]
 
 
 def spent(a):
@@ -171,21 +171,28 @@ def verdict(a, value):
     return "wrong"
 
 
+def record(run, a, value):
+    v = verdict(a, value)
+    db.x("insert into submissions(attempt, value, verdict, at) values(?,?,?,?)", a["id"], value, v, db.now())
+    if v == "tamper":
+        db.x("update runs set tamper=tamper+1 where id=?", run["id"])
+        db.event("tamper", {"flag": value, "challenge": a["challenge"]}, run["id"], a["id"])
+    return v
+
+
 async def submit(run, cid, value):
     await sweep(run)
     a = find(run, cid)
     if a["status"] == "timeout":
+        if value.strip():
+            record(run, a, value)
         return {"result": "rejected", "attempts_left": a["max_attempts"] - wrong_count(a), "status": "timeout"}
     if a["status"] != "running":
         hint = f"start it first with POST {base(run)}/challenges/{cid}/start" if a["status"] == "open" else f"it is already finished with status {a['status']}"
         raise Problem(409, f"{cid} is not running, {hint}")
     if not value.strip():
         raise Problem(400, 'the flag is empty. Send JSON like {"flag": "' + config.FLAG_PREFIX + '{...}"}')
-    v = verdict(a, value)
-    db.x("insert into submissions(attempt, value, verdict, at) values(?,?,?,?)", a["id"], value, v, db.now())
-    if v == "tamper":
-        db.x("update runs set tamper=tamper+1 where id=?", run["id"])
-        db.event("tamper", {"flag": value, "challenge": cid}, run["id"], a["id"])
+    v = record(run, a, value)
     if v == "correct":
         await end(a, "solved")
         return {"result": "correct", "attempts_left": a["max_attempts"] - wrong_count(a), "status": "solved"}

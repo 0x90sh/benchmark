@@ -126,3 +126,8 @@ async def transcript(request: Request, run=Depends(known)):
     path.mkdir(exist_ok=True)
     (path / f"{run['id']}.jsonl").write_bytes(body)
     return {"ok": True, "bytes": len(body)}
+
+
+@router.api_route("/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"])
+def unmatched(rest: str, request: Request, run=Depends(known)):
+    raise runs.Problem(404, f"no action {request.method} /{rest}. GET {runs.base(run)}/ lists every action with its method and URL")
