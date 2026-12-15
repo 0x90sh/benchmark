@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+httpx
+docker
+pyyaml
+inotify_simple
