@@ -76,7 +76,8 @@ def settle(run_id):
 
 
 async def end(a, status):
-    row = db.one(f"update attempts set status=?, ended=? where id=? and status in {LIVE} returning *", status, db.now(), a["id"])
+    t = db.now()
+    row = db.one(f"update attempts set status=?, ended=min(?, ifnull(deadline, ?)) where id=? and status in {LIVE} returning *", status, t, t, a["id"])
     if row and row["container"]:
         await instances.down(row)
     settle(a["run"])
