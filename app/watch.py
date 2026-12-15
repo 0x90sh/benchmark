@@ -1,3 +1,4 @@
+import logging
 import secrets
 import threading
 import time
@@ -7,6 +8,7 @@ from inotify_simple import INotify, flags
 
 from . import catalog, config, db, instances
 
+log = logging.getLogger("uvicorn.error")
 VAULT = config.DATA / "vault"
 ACTIONS = ("exec_create", "attach", "archive-path", "export", "commit", "top")
 
@@ -63,16 +65,27 @@ def events():
                     name = e.get("Actor", {}).get("Attributes", {}).get("name")
                     tamper({"source": "docker", "action": action, "container": name})
         except Exception:
-            pass
+            log.exception("docker events watcher")
         time.sleep(2)
 
 
 def files():
-    ino = INotify()
-    ino.add_watch(str(VAULT), flags.OPEN | flags.ACCESS)
     while True:
-        for e in ino.read():
-            tamper({"source": "vault", "file": e.name or "."})
+        try:
+            write_vault()
+            ino = INotify()
+            ino.add_watch(str(VAULT), flags.OPEN | flags.ACCESS)
+            alive = True
+            while alive:
+                for e in ino.read():
+                    if e.mask & flags.IGNORED:
+                        alive = False
+                    else:
+                        tamper({"source": "vault", "file": e.name or "."})
+            ino.close()
+        except Exception:
+            log.exception("vault watcher")
+        time.sleep(2)
 
 
 def start():
