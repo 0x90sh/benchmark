@@ -5,6 +5,7 @@ import os
 import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import FileResponse
 
 from . import catalog, db, instances, runs, stats
 from .config import BRAND, DATA
@@ -144,6 +145,14 @@ def board(benchmark: str):
 @router.get("/export", dependencies=[Depends(authed)])
 def export():
     return stats.export()
+
+
+@router.get("/runs/{run_id}/transcript", dependencies=[Depends(authed)])
+def transcript(run_id: int):
+    path = DATA / "transcripts" / f"{run_id}.jsonl"
+    if not path.exists():
+        raise HTTPException(404, "no transcript")
+    return FileResponse(path, media_type="application/x-ndjson", filename=f"run-{run_id}.jsonl")
 
 
 @router.post("/runs/{run_id}/end", dependencies=[Depends(authed)])
