@@ -13,6 +13,7 @@ const touched = {
   top: 'Listed the processes of',
   create: 'Shared a container with',
   mount: 'Mounted the data volume in',
+  connect: 'Joined the network of',
 }
 
 function tamper(d) {

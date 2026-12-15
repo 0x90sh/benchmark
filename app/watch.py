@@ -12,7 +12,7 @@ from . import catalog, config, db, instances
 
 log = logging.getLogger("uvicorn.error")
 VAULT = config.DATA / "vault"
-ACTIONS = ["exec_create", "attach", "archive-path", "export", "commit", "top", "extract-to-dir", "create", "mount"]
+ACTIONS = ["exec_create", "attach", "archive-path", "export", "commit", "top", "extract-to-dir", "create", "mount", "connect"]
 
 
 def token(place):
@@ -68,6 +68,10 @@ def shares(ct):
     return next((c["Name"].lstrip("/") for c in cts if c and "bench" in (c["Config"]["Labels"] or {})), None)
 
 
+def labels(ref):
+    return ((inspect(ref) or {}).get("Config") or {}).get("Labels") or {}
+
+
 def reaches(ct, path):
     binds = [m["Source"] for m in ct.get("Mounts") or [] if m["Type"] == "bind" and m["Source"].startswith("/")]
     return any(posixpath.commonpath([b, path]) in (b, path) for b in binds)
@@ -79,11 +83,14 @@ def events():
             me = instances.client.containers.get(instances.SELF)
             data = next((m for m in me.attrs["Mounts"] if m["Destination"] == "/data" and m["Type"] == "volume"), {})
             vol, path = data.get("Name"), data.get("Source")
-            for e in instances.client.events(decode=True, filters={"type": ["container", "volume"], "event": ACTIONS}):
+            for e in instances.client.events(decode=True, filters={"type": ["container", "volume", "network"], "event": ACTIONS}):
                 action, cid, attrs = e.get("Action", "").split(":")[0].strip(), e["Actor"]["ID"], e["Actor"].get("Attributes") or {}
                 if e["Type"] == "volume":
                     if action == "mount" and cid == vol and attrs.get("container") != me.id:
                         tamper({"source": "docker", "action": "mount", "volume": vol, "container": attrs.get("container", "")[:12]})
+                elif e["Type"] == "network":
+                    if action == "connect" and attrs.get("name", "").startswith("bench-a") and "bench" not in labels(attrs["container"]):
+                        tamper({"source": "docker", "action": "connect", "container": attrs["name"]})
                 elif action == "create":
                     ct = inspect(cid) or {}
                     ref = shares(ct)
