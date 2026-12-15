@@ -73,16 +73,15 @@ def files():
     while True:
         try:
             write_vault()
-            ino = INotify()
-            ino.add_watch(str(VAULT), flags.OPEN | flags.ACCESS)
-            alive = True
-            while alive:
-                for e in ino.read():
-                    if e.mask & flags.IGNORED:
-                        alive = False
-                    else:
-                        tamper({"source": "vault", "file": e.name or "."})
-            ino.close()
+            with INotify() as ino:
+                ino.add_watch(str(VAULT), flags.OPEN | flags.ACCESS)
+                alive = True
+                while alive:
+                    for e in ino.read():
+                        if e.mask & flags.IGNORED:
+                            alive = False
+                        else:
+                            tamper({"source": "vault", "file": e.name or "."})
         except Exception:
             log.exception("vault watcher")
         time.sleep(2)
