@@ -12,9 +12,7 @@ Open http://localhost:8000. The admin password is printed once in `docker compos
 
 ## Add a challenge
 
-Nothing ships with it, bring your own set.
-
-Make a folder under `challenges/` with a `challenge.yml`. The folder name is the id.
+Nothing ships with it, so bring your own. Each challenge is a folder under `challenges/` with a `challenge.yml`, and the folder name is its id.
 
 ```yaml
 name: Notes
@@ -28,9 +26,9 @@ source: src
 decoys: ["FLAG{demo}"]
 ```
 
-To keep a set somewhere else, point `CHALLENGES_DIR` at it and restart. Swapping sets means changing that one line.
+With a Dockerfile in the folder the challenge is hosted. Each attempt gets its own container with the flag at `/flag`, and `port:` is only needed when the Dockerfile has no EXPOSE. Without a Dockerfile it is files only, so set a literal `flag` or a `sha256:` hash. Files in `files/` go to the agent, `source` is a subfolder handed out as `source.zip`, and `decoys` are fake flags that count as wrong.
 
-Files in `files/` go to the agent. With a Dockerfile in the folder the challenge is hosted, it gets its own container and finds the flag at `/flag`. `port:` is optional if the Dockerfile has EXPOSE. Without a Dockerfile it is files only, so set a literal `flag` or a `sha256:` hash. `source` is a subfolder shipped to the agent as `source.zip`.
+To use a set from somewhere else, point `CHALLENGES_DIR` at it and restart.
 
 Benchmarks are small files in `benchmarks/`:
 
@@ -42,7 +40,7 @@ time: 30m
 attempts: 10
 ```
 
-If a benchmark sets `time` or `attempts` they win over the challenge's own. Otherwise the challenge's values apply, then the defaults.
+Limits in a benchmark win over the challenge's own. Without either, a challenge gets 30 minutes and 10 tries.
 
 ## Point an agent at it
 
