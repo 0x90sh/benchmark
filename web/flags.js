@@ -1,4 +1,4 @@
-import {beasts, portrait, small} from './beasts.js'
+import {beasts, small} from './beasts.js'
 
 const R = '#d0342a', B = '#1c4f9f', Y = '#f4bd1b', K = '#1f252b', W = '#f6f4ed'
 
@@ -44,7 +44,6 @@ const shapes = letter => draw(letter).map(([c, d]) => `<path fill="${c}" d="${d}
 
 export const symbols = () => `<svg width="0" height="0" aria-hidden="true">${[...Object.keys(signals), '0'].map(k => `<symbol id="flag-${k}" viewBox="0 0 60 60">${shapes(k)}</symbol>`).join('')}${beasts.map(k => `<symbol id="flag-${k}" viewBox="0 0 60 60">${small(k)}</symbol>`).join('')}</svg>`
 
-const picture = svg => 'data:image/svg+xml,' + encodeURIComponent(svg)
 const letters = {reversing: 'rev', reverse: 'rev', binary: 'pwn', exploitation: 'pwn', cryptography: 'crypto'}
 
 // categories without their own beast fly the next free letter of the signal code
@@ -53,63 +52,4 @@ export function letterOf(category) {
   const name = category.toLowerCase()
   if (beasts.includes(name)) return name
   return letters[name] ||= [...name, ...Object.keys(signals)].find(k => signals[k] && !Object.values(letters).includes(k)) || '0'
-}
-
-function letterhead(g, s, letter) {
-  g.save()
-  g.scale(s / 60, s / 60)
-  for (const [color, d] of draw(letter)) {
-    g.fillStyle = color
-    g.fill(new Path2D(d))
-  }
-  g.lineWidth = .3
-  g.setLineDash([.9, .7])
-  g.strokeStyle = 'rgba(255,255,255,.28)'
-  g.translate(.5, .5)
-  for (const [, d] of draw(letter).slice(1)) g.stroke(new Path2D(d))
-  g.restore()
-}
-
-export async function cloth(letter) {
-  const s = 1024, c = document.createElement('canvas')
-  c.width = c.height = s
-  const g = c.getContext('2d')
-  if (beasts.includes(letter)) {
-    const art = new Image()
-    art.src = picture(portrait(letter))
-    await art.decode()
-    g.drawImage(art, 0, 0, s, s)
-  } else letterhead(g, s, letter)
-  g.globalCompositeOperation = 'source-atop'
-  for (let i = 0; i < s; i += 4) {
-    g.fillStyle = 'rgba(0,0,0,.055)'
-    g.fillRect(0, i, s, 1)
-    g.fillRect(i, 0, 1, s)
-    g.fillStyle = 'rgba(255,255,255,.05)'
-    g.fillRect(0, i + 2, s, 1)
-    g.fillRect(i + 2, 0, 1, s)
-  }
-  g.strokeStyle = 'rgba(0,0,0,.14)'
-  g.lineWidth = 26
-  g.strokeRect(0, 0, s, s)
-  g.setLineDash([13, 9])
-  g.lineWidth = 3
-  g.strokeStyle = 'rgba(255,255,255,.35)'
-  g.strokeRect(20, 20, s - 40, s - 40)
-  g.setLineDash([])
-  g.fillStyle = '#e9e4d6'
-  g.fillRect(0, 0, s, 46)
-  g.fillStyle = 'rgba(0,0,0,.18)'
-  g.fillRect(0, 46, s, 4)
-  for (const x of [40, s / 2, s - 40]) {
-    g.fillStyle = '#a67c33'
-    g.beginPath()
-    g.arc(x, 23, 16, 0, 7)
-    g.fill()
-    g.fillStyle = '#3b2c12'
-    g.beginPath()
-    g.arc(x, 23, 8, 0, 7)
-    g.fill()
-  }
-  return c
 }

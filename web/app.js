@@ -1,8 +1,7 @@
 import {beasts} from './beasts.js'
 import {bench, logo} from './bench.js'
 import {symbols} from './flags.js'
-import {$, api, Away, calm, copy, html, morph, now, clock, say} from './lib.js'
-import {line, show} from './sky.js'
+import {$, api, Away, calm, copy, html, morph, now, clock, pole, say} from './lib.js'
 import * as sheet from './sheet.js'
 import {store} from './store.js'
 import runs from './runs.js'
@@ -13,7 +12,7 @@ import activity from './activity.js'
 
 const routes = [[/^#\/run\/(\d+)$/, run], [/^#\/compare(?:\/(.+))?$/, compare], [/^#\/challenges$/, challenges], [/^#\/activity$/, activity], [/^/, runs]]
 const cache = new Map()
-let here = {}, turn = 0, feed, due, fresh
+let here = {}, turn = 0, feed, due, fresh, line
 
 const match = hash => {
   const [re, page] = routes.find(([re]) => re.test(hash))
@@ -30,8 +29,6 @@ const load = async to => {
 function paint() {
   const {page, data} = here
   document.title = `${page.title(data)} on ${store.brand.name}`
-  const scene = page.scene?.(data)
-  show(scene, {size: page == challenges ? 'low' : scene?.flags.length > 8 ? 'tall' : 'mid', max: page == challenges ? 210 : 150})
   morph($('#page'), page.view(data))
   page.after?.(data)
 }
@@ -54,7 +51,8 @@ async function go(hash) {
     here.page?.leave?.()
     here = {...to, data}
     to.page.enter?.(to.arg)
-    document.body.classList.remove('out', 'busy')
+    document.body.classList.remove('busy')
+    inside()
     let done
     const swap = () => {
       if (done) return
@@ -78,9 +76,8 @@ async function go(hash) {
 function fail(e) {
   document.body.classList.remove('busy')
   if (e instanceof Away) return login()
-  if (document.body.classList.contains('out')) document.body.classList.remove('out')
+  inside()
   if (!here.data) {
-    show(null)
     morph($('#page'), html`<h1>This page did not load</h1><p class="none">${e.message}</p><button class="soft" data-do="again">Try again</button>`)
   } else say(e.message, true)
 }
@@ -125,6 +122,21 @@ function listen() {
   }
 }
 
+// the flags only live on the sign in page
+async function hoist() {
+  const {Line} = await import('./cloth.js')
+  if (line || !document.body.classList.contains('out')) return
+  line = new Line($('#air'), beasts)
+  if (!line.gl) morph($('#air'), html`${beasts.map(k => pole(k, 'solved'))}`)
+}
+
+function inside() {
+  document.body.classList.remove('out')
+  line?.drop()
+  line = null
+  $('#lead').textContent = ''
+}
+
 function login() {
   feed?.close()
   feed = null
@@ -137,20 +149,16 @@ function login() {
   document.title = store.brand.name
   $('#page').textContent = ''
   if ($('#sheet').open) $('#sheet').close()
-  show({
-    mute: true,
-    label: 'One banner for each kind of challenge',
-    flags: beasts.map(k => ({id: k, letter: k, state: 'solved'})),
-    lead: html`<form id="enter">
-      <h1>${store.brand.name}</h1>
-      ${bench(store.brand.name)}
-      <p class="note" role="alert"></p>
-      <div class="ask">
-        <input type="password" name="password" aria-label="Password" placeholder="Password" autocomplete="current-password" required>
-        <button class="go">Sign in</button>
-      </div>
-    </form>`,
-  }, {size: 'full', max: 230, rows: 2})
+  morph($('#lead'), html`<form id="enter">
+    <h1>${store.brand.name}</h1>
+    ${bench(store.brand.name)}
+    <p class="note" role="alert"></p>
+    <div class="ask">
+      <input type="password" name="password" aria-label="Password" placeholder="Password" autocomplete="current-password" required>
+      <button class="go">Sign in</button>
+    </div>
+  </form>`)
+  hoist()
   $('#enter').oninput = e => hush(e.currentTarget)
   $('#enter input').focus()
 }
@@ -162,7 +170,7 @@ async function enter(f) {
   try {
     await api('login', {method: 'POST', body: {password: f.password.value}})
     f.dataset.mood = 'glad'
-    line.gust(1.6)
+    line?.gust(1.6)
     if (!calm) await new Promise(r => setTimeout(r, 420))
     await go()
   } catch (e) {

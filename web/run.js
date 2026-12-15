@@ -1,7 +1,6 @@
 import {letterOf} from './flags.js'
 import * as link from './connect.js'
-import {$, ago, api, calm, clock, dur, hm, html, kilo, now, pct, plural, pole, roll, say, usd, words} from './lib.js'
-import {fly, line} from './sky.js'
+import {$, ago, api, clock, dur, hm, html, kilo, morph, now, pct, plural, pole, roll, say, usd, words} from './lib.js'
 import {story, verdicts} from './story.js'
 import {benchName, state, store} from './store.js'
 
@@ -11,14 +10,14 @@ let data, frame
 const span = d => [d.run.started || d.run.created, d.run.ended || now()]
 const live = d => d.attempts.find(a => a.status == 'running')
 const used = a => a.started == null ? null : (a.ended ?? now()) - a.started
-const letter = a => letterOf(a.category)
 
-function flags(d, at) {
-  return d.attempts.map(a => {
-    let s = a.status
-    if (at != null) s = a.started == null || a.started > at ? 'open' : a.ended && a.ended <= at ? a.status : 'running'
-    return {id: a.challenge, name: a.name, state: s, letter: letter(a), group: a.category}
-  })
+// the run as it stood at the chosen moment
+function then(d, at = ui.at) {
+  if (at == null) return d
+  return {
+    attempts: d.attempts.map(a => a.started == null || a.started > at ? {...a, status: 'open', started: null} : a.ended && a.ended <= at ? a : {...a, status: 'running', ended: at}),
+    submissions: d.submissions.filter(s => s.at <= at),
+  }
 }
 
 function headline(d) {
@@ -31,12 +30,12 @@ function headline(d) {
 
 function lead(d) {
   const [title, sub] = headline(d), on = live(d)
-  return html`<div class="say">
+  return html`<div class="top" data-key="top"><div class="say">
     <p class="crumb"><a href="#/">Runs</a> ${d.run.agent}</p>
     <h1>${title}</h1>
     <p>${[benchName(d.run.benchmark), sub, d.run.note].filter(Boolean).join(', ')}</p>
   </div>
-  <div class="side">${on && html`<div class="left"><b class="digits" id="left" data-own data-key="left"></b><small>left of ${dur(on.time)}</small></div>`}</div>`
+  <div class="side">${on && html`<div class="left"><b class="digits" id="left" data-own data-key="left"></b><small>left of ${dur(on.time)}</small></div>`}</div></div>`
 }
 
 function track(d) {
@@ -74,6 +73,7 @@ function facts(d) {
 
 function result(a) {
   const u = used(a)
+  if (a.status == 'running' && ui.at != null) return words.running
   if (a.status == 'running') return html`<span class="digits" data-until="${a.deadline}">${clock(a.deadline - now())}</span> left`
   if (a.status == 'solved') return `Solved in ${dur(u)}`
   if (a.status == 'open' || a.status == 'skipped' || u == null) return words[a.status]
@@ -86,7 +86,7 @@ function item(a, subs) {
   const c = store.info[a.challenge], u = used(a)
   return html`<details class="item ${a.status}" data-key="a${a.id}" id="c-${a.challenge}">
     <summary>
-      ${pole(letter(a), a.status)}
+      ${pole(letterOf(a.category), a.status)}
       <span class="who"><b>${a.name}</b><small>${a.category}</small></span>
       <span class="res">${result(a)}</span>
       <span class="gauge"><i style="width:${u == null ? 0 : Math.min(100, u / a.time * 100).toFixed(2)}%"></i></span>
@@ -99,6 +99,12 @@ function item(a, subs) {
       ${a.status == 'error' && html`<button class="soft" data-do="reset ${a.id}">Let the agent try it again</button>`}
     </div>
   </details>`
+}
+
+function list(d) {
+  const {attempts, submissions} = then(d), subs = {}
+  for (const s of submissions) (subs[s.attempt] ||= []).push(s)
+  return html`<h2>Challenges</h2>${attempts.map(a => item(a, subs[a.id] || []))}`
 }
 
 function happened(d) {
@@ -119,12 +125,12 @@ function seek(at) {
   if (!head) return
   head.style.left = x * 100 + '%'
   if (document.activeElement != range || frame) range.value = x * 1000
-  const list = flags(data, ui.at)
-  $('#when').textContent = ui.at == null ? data.run.ended ? 'End of the run' : 'Now' : `${dur(t - a) || '0 s'} in, ${list.filter(f => f.state == 'solved').length} solved`
-  const sign = list.map(f => f.state).join()
+  const {attempts, submissions} = then(data)
+  $('#when').textContent = ui.at == null ? data.run.ended ? 'End of the run' : 'Now' : `${dur(t - a) || '0 s'} in, ${attempts.filter(a => a.status == 'solved').length} solved`
+  const sign = attempts.map(a => a.status).join() + submissions.length
   if (sign != seek.sign) {
     seek.sign = sign
-    fly(list)
+    morph($('#list'), list(data))
   }
 }
 
@@ -169,26 +175,13 @@ export default {
     halt()
   },
   leave: halt,
-  scene(d) {
-    return {
-      flags: flags(d, ui.at),
-      lead: lead(d),
-      pick(id) {
-        const el = document.getElementById('c-' + id)
-        if (!el) return
-        el.open = true
-        el.scrollIntoView({behavior: calm ? 'auto' : 'smooth', block: 'center'})
-        el.animate([{background: 'var(--glow)'}, {background: 'transparent'}], {duration: 1400, easing: 'ease-out'})
-      },
-    }
-  },
   view(d) {
-    const r = d.run, subs = {}
-    for (const s of d.submissions) (subs[s.attempt] ||= []).push(s)
+    const r = d.run
     return html`
+      ${lead(d)}
       ${r.status == 'ready' ? html`<section class="start" data-key="start"><h2>Start the agent</h2>${link.connect(d)}${link.waiting()}</section>` : html`${track(d)}${facts(d)}`}
       <div class="halves" data-key="halves">
-        <section data-key="list"><h2>Challenges</h2>${d.attempts.map(a => item(a, subs[a.id] || []))}</section>
+        <section id="list" data-key="list">${list(d)}</section>
         ${happened(d)}
       </div>
       <footer class="foot" data-key="foot">
@@ -205,7 +198,6 @@ export default {
         const old = was.attempts.find(x => x.id == a.id)
         if (old && old.status != 'solved' && a.status == 'solved') say(`${a.name} solved`)
       }
-      if (d.submissions.length > was.submissions.length) line.gust(.5, live(d)?.challenge)
     }
     if (!frame) seek(ui.at ?? Infinity)
     ticks()

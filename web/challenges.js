@@ -1,5 +1,5 @@
 import {letterOf} from './flags.js'
-import {api, calm, dur, html, pct, plural, pole, say, sentence} from './lib.js'
+import {api, dur, html, pct, plural, pole, say, sentence} from './lib.js'
 import {lineup} from './sheet.js'
 import {learn, limits, state, store} from './store.js'
 
@@ -57,25 +57,17 @@ export default {
     }
     return {st, seen}
   },
-  scene({st}) {
-    const cats = group(st.challenges), busy = st.challenges.filter(c => stateOf(c)[0] == 'busy').length
-    return {
-      mute: !cats.length,
-      flags: cats.map(([name]) => ({id: name, key: 'cat-' + name, state: 'solved', letter: letterOf(name)})),
-      label: cats.map(([name]) => name).join(', '),
-      tell: f => `${sentence(f.id)}\n${plural(st.challenges.filter(c => c.category == f.id).length, 'challenge')}`,
-      pick: id => document.getElementById('cat-' + id)?.scrollIntoView({behavior: calm ? 'auto' : 'smooth'}),
-      lead: html`<div class="say">
-        <h1>${cats.length ? `${plural(st.challenges.length, 'challenge')} in ${plural(cats.length, 'category', 'categories')}` : 'No challenges yet'}</h1>
-        <p>${busy ? `${plural(busy, 'service')} still building. They can be played as soon as they are ready.` : cats.length ? 'Pick a flag to jump to its challenges.' : 'Drop a folder with a challenge.yml into the challenges folder, then reload.'}</p>
-      </div>
-      <div class="side"><button class="soft" data-do="reload">Reload from disk</button></div>`,
-    }
-  },
   view({st, seen}) {
-    return html`
+    const cats = group(st.challenges), busy = st.challenges.filter(c => stateOf(c)[0] == 'busy').length
+    return html`<div class="top" data-key="top">
+        <div class="say">
+          <h1>${cats.length ? `${plural(st.challenges.length, 'challenge')} in ${plural(cats.length, 'category', 'categories')}` : 'No challenges yet'}</h1>
+          <p>${busy ? `${plural(busy, 'service')} still building. They can be played as soon as they are ready.` : cats.length ? 'Open one to see its task, limits and results.' : 'Drop a folder with a challenge.yml into the challenges folder, then reload.'}</p>
+        </div>
+        <div class="side"><button class="soft" data-do="reload">Reload from disk</button></div>
+      </div>
       ${st.errors.length > 0 && html`<section class="notice" data-key="errors"><h2>${plural(st.errors.length, 'problem')} while loading</h2><ul>${st.errors.map(e => html`<li>${e}</li>`)}</ul></section>`}
-      ${group(st.challenges).map(([name, list]) => html`<section id="cat-${name}" data-key="cat-${name}">
+      ${cats.map(([name, list]) => html`<section id="cat-${name}" data-key="cat-${name}">
         <h2 class="cat">${pole(letterOf(name), 'solved')}${sentence(name)} <small>${list.length}</small></h2>
         ${list.map(c => item(c, seen))}
       </section>`)}
