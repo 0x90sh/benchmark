@@ -3,7 +3,9 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 URL = os.getenv("BENCH_URL", "http://localhost:8000").rstrip("/")
-CHALLENGE_HOST = os.getenv("CHALLENGE_HOST") or urlparse(URL).hostname
+PANEL_HOST = urlparse(URL).hostname
+LOOPBACK = {"localhost": "127.0.0.1", "127.0.0.1": "localhost", "::1": "127.0.0.1"}
+CHALLENGE_HOST = os.getenv("CHALLENGE_HOST") or LOOPBACK.get(PANEL_HOST, PANEL_HOST)
 lo, hi = os.getenv("PORTS", "30000-30099").split("-")
 PORTS = range(int(lo), int(hi) + 1)
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")

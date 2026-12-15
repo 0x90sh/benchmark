@@ -58,3 +58,4 @@ Real model keys go in `.env` (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_A
 ## On a server
 
 Put the panel behind Cloudflare or a reverse proxy and set `BENCH_URL` to the public https URL. Challenge ports are raw TCP and can't go through Cloudflare's proxy, so set `CHALLENGE_HOST` to a DNS-only name or the server IP, and keep the `PORTS` range open.
+Give challenges their own hostname, not the panel's, because browsers send the panel's cookie to every port of its host.
