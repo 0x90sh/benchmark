@@ -1,5 +1,6 @@
 import ctypes
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -8,6 +9,9 @@ import threading
 import urllib.error
 import urllib.request
 from urllib.parse import urlparse
+
+PRIVATE = re.compile(r"(ANTHROPIC|CLAUDE|CCR|OPENAI|CODEX|DEEPSEEK|GEMINI|GOOGLE|GCLOUD|CLOUDSDK|CLOUD_ML|VERTEX|AWS|AZURE)_|.*(KEY|TOKEN|SECRET|PASSWORD|PASSPHRASE|CREDENTIALS)$", re.I)
+NEEDED = {"CLAUDE_CONFIG_DIR", "CLAUDE_CODE_GIT_BASH_PATH", "CLAUDE_CODE_USE_POWERSHELL_TOOL", "CODEX_HOME"}
 
 
 def call(url, method="GET", data=None):
@@ -69,7 +73,7 @@ except OSError:
 exe = shutil.which(harness)
 if not exe:
     fail(f"{harness} is not installed or not on PATH")
-env = dict(os.environ)
+env = {k: v for k, v in os.environ.items() if k in NEEDED or not PRIVATE.match(k)}
 if harness == "claude":
     route = "/llm/deepseek" if (model or "").startswith("deepseek") else "/llm/anthropic"
     env.update(ANTHROPIC_BASE_URL=origin + route, ANTHROPIC_API_KEY=token)
