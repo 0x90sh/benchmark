@@ -183,7 +183,6 @@ function tokens(a) {
 async function run(g, id) {
   const d = await api('runs/' + id)
   const r = d.run, s = d.stats, t = s.tokens, done = r.status == 'done'
-  const file = d.events.some(e => e.kind == 'api' && /\/transcript", "status": 200/.test(e.detail))
   if (g != gen) return
   if (!$('#run')) draw(g, '<div id="run"><div></div><div></div><div></div><div></div></div>')
   live = d.attempts.find(a => a.status == 'running')
@@ -197,7 +196,7 @@ async function run(g, id) {
         ${done ? '' : btn('end ' + r.id, 'end run', 'click again to end')}
         ${d.attempts.filter(a => a.status == 'error').map(a => btn('reset ' + a.id, 'reset ' + esc(a.name))).join('')}
         <a href="/api/export" download="export.json">export</a>
-        ${file ? `<a href="/api/runs/${r.id}/transcript" download>transcript</a>` : ''}
+        ${d.transcript ? `<a href="/api/runs/${r.id}/transcript" download>transcript</a>` : ''}
         ${btn('delete ' + r.id, 'delete', 'click again to delete')}
       </div>
     </div>

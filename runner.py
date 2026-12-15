@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 
 
 def call(url, method="GET", data=None):
-    return urllib.request.urlopen(urllib.request.Request(url, data, method=method), timeout=30).read().decode()
+    return urllib.request.urlopen(urllib.request.Request(url, data, {"x-bench-runner": "1"}, method=method), timeout=30).read().decode()
 
 
 def fail(msg):

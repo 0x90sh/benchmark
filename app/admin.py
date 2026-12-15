@@ -139,7 +139,8 @@ def run_detail(run_id: int):
         "stats": stats.run(run_id),
         "attempts": [a | used.get(a["id"], {}) for a in runs.attempts(run_id)],
         "submissions": db.q("select s.* from submissions s join attempts a on a.id=s.attempt where a.run=? order by s.id", run_id),
-        "events": db.q("select * from events where run=? order by id", run_id),
+        "events": db.q("select * from (select * from events where run=? order by id desc limit 500) order by id", run_id),
+        "transcript": (DATA / "transcripts" / f"{run_id}.jsonl").exists(),
     }
 
 
