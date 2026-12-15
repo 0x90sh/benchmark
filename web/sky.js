@@ -23,6 +23,7 @@ export function show(next, {size, max, rows} = {}) {
   document.body.dataset.sky = next ? size : 'none'
   morph($('#lead'), next?.lead || html``)
   if (next) fly(next.flags, {max, rows})
+  else line.clear()
   if (!line.gl) morph($('#tags'), html`<div class="flat">${scene.flags.map(f => pole(f.letter, f.state))}</div>`)
 }
 

@@ -95,10 +95,13 @@ nav .slide { position: absolute; inset: 0 auto 0 0; border-radius: 9px; backgrou
 #tip.on { opacity: 1; }
 #tip b, #tip span { display: block; }
 #tip span { opacity: .75; }
-#lead { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px 48px; padding: 8px var(--side) 30px; }
+#lead, .top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px 48px; }
+#lead { padding: 8px var(--side) 30px; }
+.top { margin-bottom: 36px; }
 #lead:empty { display: none; }
 .say { flex: 1 1 420px; }
 .say p { margin-top: 8px; max-width: 64ch; color: light-dark(#31474f, #b5cacf); overflow-wrap: anywhere; }
+.say .go { margin-top: 22px; }
 .say .crumb { margin: 0 0 6px; }
 .crumb a { margin-right: 10px; }
 .side { display: flex; flex-direction: column; align-items: flex-end; gap: 16px; }
@@ -367,6 +370,8 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; }
   #tags span { font-size: 13px; }
   .say { flex-basis: 100%; }
   .side { flex-direction: row-reverse; flex-wrap: wrap; align-items: center; justify-content: space-between; width: 100%; }
+  .top { gap: 18px; margin-bottom: 28px; }
+  .top .side { flex-direction: row; }
   .left { align-items: flex-start; }
   .cols { display: none; }
   .run, .each { grid-template-columns: minmax(0, 1fr) auto; }

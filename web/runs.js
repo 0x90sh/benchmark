@@ -1,14 +1,11 @@
-import {letterOf} from './flags.js'
 import {ago, api, dur, html, mini, plural, pole, usd} from './lib.js'
-import {benchName, state, store} from './store.js'
+import {benchName, state} from './store.js'
 
 const ui = {q: '', bench: '', more: 40}
 
-export const working = r => r.strip.find(c => c.status == 'running')
+const working = r => r.strip.find(c => c.status == 'running')
 
-export const flagsOf = strip => strip.map(c => ({id: c.id, name: c.name, state: c.status, letter: letterOf(c.category), group: c.category}))
-
-export const legend = () => html`<ul class="legend">
+const legend = () => html`<ul class="legend">
   <li>${pole('web', 'open')}Not tried</li>
   <li>${pole('web', 'running')}Working</li>
   <li>${pole('web', 'solved')}Solved</li>
@@ -30,18 +27,18 @@ function lead(r) {
     on || r.status == 'active' ? `${r.solved} of ${r.total} solved so far` : ago(r.ended || r.created),
     r.time > 0 && `${dur(r.time)} on the clock`,
   ]
-  return html`<div class="say">
+  return html`<div class="top" data-key="top"><div class="say">
     <h1>${title}</h1>
     <p>${facts.filter(Boolean).join(', ')}</p>
   </div>
-  <div class="side"><a class="go" href="#/run/${r.id}">${on ? 'Watch live' : 'Open run'}</a>${legend()}</div>`
+  <div class="side"><a class="go" href="#/run/${r.id}">${on ? 'Watch live' : 'Open run'}</a>${legend()}</div></div>`
 }
 
 const empty = () => html`<div class="say">
   <h1>No runs yet</h1>
-  <p>Pick a benchmark, name your agent and start it with one command. Its flags go up here as it solves.</p>
-</div>
-<div class="side"><button class="go" data-do="new">Start the first run</button></div>`
+  <p>Pick a benchmark, name your agent and start it with one command. Results show up here while it works.</p>
+  <button class="go" data-do="new">Start the first run</button>
+</div>`
 
 function row(r) {
   const on = working(r)
@@ -72,20 +69,14 @@ export default {
     const [runs] = await Promise.all([api('runs'), state()])
     return runs
   },
-  scene(runs) {
-    const r = runs.length && pick(runs)
-    if (r) return {flags: flagsOf(r.strip), lead: lead(r), href: `#/run/${r.id}`}
-    const ids = store.state.benchmarks[0]?.ids || []
-    return {flags: flagsOf(ids.map(id => ({...store.info[id], status: 'open'}))), lead: empty()}
-  },
   view(runs) {
-    if (!runs.length) return html``
+    if (!runs.length) return empty()
     const benches = [...new Set(runs.map(r => r.benchmark))]
     const q = ui.q.toLowerCase()
     const hits = runs.filter(r => (!ui.bench || r.benchmark == ui.bench) && (!q || `${r.agent} ${r.note}`.toLowerCase().includes(q)))
     const by = s => hits.filter(r => r.status == s)
     const done = by('done')
-    return html`<div class="tools">
+    return html`${lead(pick(runs))}<div class="tools">
       <input type="search" name="q" data-in="find" aria-label="Find a run" placeholder="Find an agent or a note">
       ${benches.length > 1 && html`<div class="choice" role="group" aria-label="Benchmark">
         ${['', ...benches].map(b => html`<button data-do="bench ${b}" aria-pressed="${ui.bench == b}">${b ? benchName(b) : 'All benchmarks'}</button>`)}

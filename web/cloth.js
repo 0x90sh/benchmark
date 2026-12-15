@@ -284,11 +284,20 @@ export class Line {
     this.wake()
   }
 
+  clear() {
+    cancelAnimationFrame(this.frame)
+    this.frame = 0
+    this.flags = []
+    this.rows = []
+    this.el.width = this.el.height = 1
+    this.onlayout()
+  }
+
   layout() {
     const {el, gl, flags} = this
     if (!gl) return
     const W = el.clientWidth, H = el.clientHeight, ratio = Math.min(devicePixelRatio || 1, 2)
-    if (!W || !H) return
+    if (!W || !H || !flags.length) return
     if (el.width != Math.round(W * ratio) || el.height != Math.round(H * ratio)) {
       el.width = Math.round(W * ratio)
       el.height = Math.round(H * ratio)
