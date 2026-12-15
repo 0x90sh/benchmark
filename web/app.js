@@ -53,14 +53,19 @@ async function go(hash) {
     here = {...to, data}
     to.page.enter?.(to.arg)
     document.body.classList.remove('out', 'busy')
+    let done
     const swap = () => {
+      if (done) return
+      done = true
       nav(to.page.tab)
       $('#page').textContent = ''
       paint()
       scrollTo(0, 0)
     }
-    if (document.startViewTransition && !calm) document.startViewTransition(swap)
-    else swap()
+    if (document.startViewTransition && !calm) {
+      document.startViewTransition(swap)
+      setTimeout(swap, 200)
+    } else swap()
     listen()
     if (known) refresh()
   } catch (e) {
