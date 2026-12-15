@@ -101,10 +101,10 @@ function soon() {
   if (due) return
   due = setTimeout(() => {
     due = 0
+    fresh = performance.now()
     cache.clear()
     refresh()
   }, Math.max(60, 500 - (performance.now() - fresh)))
-  fresh = performance.now()
 }
 
 function listen() {
