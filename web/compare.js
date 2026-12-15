@@ -103,8 +103,8 @@ export default {
     const read = $('#read'), rule = $('#rule')
     el.addEventListener('pointerleave', () => el.classList.remove('on'))
     el.addEventListener('pointermove', e => {
-      const now = store.board, b = el.getBoundingClientRect(), x = Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), t = x * now.end
-      const list = now.lines.map(l => [l.agent, l.secs.filter(s => s <= t).length / l.n]).sort((a, b) => b[1] - a[1]).slice(0, 8)
+      const d = store.board, b = el.getBoundingClientRect(), x = Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), t = x * d.end
+      const list = d.lines.map(l => [l.agent, l.secs.filter(s => s <= t).length / l.n]).sort((a, b) => b[1] - a[1]).slice(0, 8)
       rule.style.left = x * 100 + '%'
       read.replaceChildren(...[['Within ' + (dur(t) || '0 s'), ''], ...list.map(([a, v]) => [a, pct(v)])].map(([k, v]) => {
         const p = document.createElement('p'), s = document.createElement('b')
