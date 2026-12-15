@@ -155,7 +155,7 @@ def view(run, a):
     out["attempts_left"] = a["max_attempts"] - wrong_count(a)
     if a["status"] == "running":
         out["time_left"] = max(0, int(a["deadline"] - db.now()))
-        if a["port"]:
+        if a["port"] and c:
             out["connect"] = c.connect(a["port"])
     return out
 
