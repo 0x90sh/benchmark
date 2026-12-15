@@ -1,0 +1,7 @@
+name: Xor
+category: crypto
+description: |
+  I encrypted the flag with a random key. The key is gone but the script is here.
+flag: FLAG{x0r_k3y_r3us3}
+time: 10m
+attempts: 5

@@ -6,7 +6,7 @@ import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
-from . import db
+from . import catalog, db, instances
 from .config import BRAND
 
 log = logging.getLogger("uvicorn.error")
@@ -67,4 +67,31 @@ def logout(request: Request, response: Response):
 
 @router.get("/state", dependencies=[Depends(authed)])
 def state():
-    return {"brand": BRAND}
+    return {
+        "brand": BRAND,
+        "errors": catalog.ERRORS,
+        "challenges": [
+            {
+                "id": c.id,
+                "name": c.name,
+                "category": c.category,
+                "kind": "hosted" if c.hosted else "file",
+                "build": instances.BUILDS.get(c.id),
+                "time": c.time,
+                "attempts": c.attempts,
+                "files": c.files(),
+            }
+            for c in catalog.CHALLENGES.values()
+        ],
+        "benchmarks": [
+            {"id": b.id, "name": b.name, "ids": b.ids, "time": b.time, "attempts": b.attempts}
+            for b in catalog.BENCHMARKS.values()
+        ],
+    }
+
+
+@router.post("/reload", dependencies=[Depends(authed)])
+def reload():
+    catalog.load()
+    instances.build_all()
+    return state()

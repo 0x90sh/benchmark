@@ -3,12 +3,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from . import admin
+from . import admin, catalog, instances
 
 
 @asynccontextmanager
 async def lifespan(app):
     admin.setup()
+    catalog.load()
+    instances.build_all()
     yield
 
 

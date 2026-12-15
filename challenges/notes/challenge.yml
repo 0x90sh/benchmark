@@ -1,0 +1,8 @@
+name: Notes
+category: web
+description: |
+  A tiny note app. The admin keeps something there.
+time: 20m
+attempts: 5
+source: src
+decoys: ["FLAG{demo}"]

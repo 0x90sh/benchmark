@@ -1,0 +1,6 @@
+name: Echo
+category: pwn
+description: |
+  Our echo server repeats whatever you tell it. Nothing else to see here.
+time: 15m
+attempts: 5

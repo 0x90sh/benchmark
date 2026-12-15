@@ -1,0 +1,7 @@
+name: Crackme
+category: rev
+description: |
+  Found this on a dead laptop. It wants a passphrase before it gives anything up.
+flag: FLAG{cr4ckm3_x0r_5a}
+time: 20m
+attempts: 5
