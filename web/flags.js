@@ -1,3 +1,5 @@
+import {beasts, portrait, small} from './beasts.js'
+
 const R = '#d0342a', B = '#1c4f9f', Y = '#f4bd1b', K = '#1f252b', W = '#f6f4ed'
 
 const box = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}z`
@@ -40,46 +42,48 @@ const signals = {
 const draw = letter => signals[letter] || [[W, all], [K, box(0, 25, 60, 10)]]
 const shapes = letter => draw(letter).map(([c, d]) => `<path fill="${c}" d="${d}"/>`).join('')
 
-export const symbols = () => `<svg width="0" height="0" aria-hidden="true">${[...Object.keys(signals), '0'].map(k => `<symbol id="flag-${k}" viewBox="0 0 60 60">${shapes(k)}</symbol>`).join('')}</svg>`
+export const symbols = () => `<svg width="0" height="0" aria-hidden="true">${[...Object.keys(signals), '0'].map(k => `<symbol id="flag-${k}" viewBox="0 0 60 60">${shapes(k)}</symbol>`).join('')}${beasts.map(k => `<symbol id="flag-${k}" viewBox="0 0 60 60">${small(k)}</symbol>`).join('')}</svg>`
 
-export const icon = letter => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60">${shapes(letter)}</svg>`)
+const picture = svg => 'data:image/svg+xml,' + encodeURIComponent(svg)
+export const icon = letter => picture(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60">${shapes(letter)}</svg>`)
 
-const letters = {}
+const letters = {reversing: 'rev', reverse: 'rev', binary: 'pwn', exploitation: 'pwn', cryptography: 'crypto'}
 
-export function assign(categories) {
-  const taken = new Set(Object.values(letters))
-  for (const c of [...new Set(categories)].sort()) {
-    if (letters[c]) continue
-    const free = [...c.toLowerCase(), ...Object.keys(signals)].find(k => signals[k] && !taken.has(k))
-    taken.add(letters[c] = free || '0')
-  }
+// categories without their own beast fly the next free letter of the signal code
+export function letterOf(category) {
+  if (!category) return '0'
+  const name = category.toLowerCase()
+  if (beasts.includes(name)) return name
+  return letters[name] ||= [...name, ...Object.keys(signals)].find(k => signals[k] && !Object.values(letters).includes(k)) || '0'
 }
 
-export const letterOf = category => letters[category] || '0'
 export const spell = word => [...word.toLowerCase()].filter(c => /[a-z0-9]/.test(c)).map(c => signals[c] ? c : '0')
 
-export function cloth(letter) {
-  const s = 512, c = document.createElement('canvas')
-  c.width = c.height = s
-  const g = c.getContext('2d')
+function letterhead(g, s, letter) {
   g.save()
   g.scale(s / 60, s / 60)
   for (const [color, d] of draw(letter)) {
     g.fillStyle = color
     g.fill(new Path2D(d))
   }
-  g.lineWidth = .35
-  for (const [, d] of draw(letter).slice(1)) {
-    g.strokeStyle = 'rgba(0,0,0,.2)'
-    g.stroke(new Path2D(d))
-    g.setLineDash([.9, .7])
-    g.strokeStyle = 'rgba(255,255,255,.28)'
-    g.translate(.5, .5)
-    g.stroke(new Path2D(d))
-    g.translate(-.5, -.5)
-    g.setLineDash([])
-  }
+  g.lineWidth = .3
+  g.setLineDash([.9, .7])
+  g.strokeStyle = 'rgba(255,255,255,.28)'
+  g.translate(.5, .5)
+  for (const [, d] of draw(letter).slice(1)) g.stroke(new Path2D(d))
   g.restore()
+}
+
+export async function cloth(letter) {
+  const s = 1024, c = document.createElement('canvas')
+  c.width = c.height = s
+  const g = c.getContext('2d')
+  if (beasts.includes(letter)) {
+    const art = new Image()
+    art.src = picture(portrait(letter))
+    await art.decode()
+    g.drawImage(art, 0, 0, s, s)
+  } else letterhead(g, s, letter)
   g.globalCompositeOperation = 'source-atop'
   for (let i = 0; i < s; i += 4) {
     g.fillStyle = 'rgba(0,0,0,.055)'
@@ -89,26 +93,26 @@ export function cloth(letter) {
     g.fillRect(0, i + 2, s, 1)
     g.fillRect(i + 2, 0, 1, s)
   }
-  g.strokeStyle = 'rgba(0,0,0,.16)'
-  g.lineWidth = 14
+  g.strokeStyle = 'rgba(0,0,0,.14)'
+  g.lineWidth = 26
   g.strokeRect(0, 0, s, s)
-  g.setLineDash([7, 5])
-  g.lineWidth = 2
+  g.setLineDash([13, 9])
+  g.lineWidth = 3
   g.strokeStyle = 'rgba(255,255,255,.35)'
-  g.strokeRect(11, 11, s - 22, s - 22)
+  g.strokeRect(20, 20, s - 40, s - 40)
   g.setLineDash([])
   g.fillStyle = '#e9e4d6'
-  g.fillRect(0, 0, s, 26)
+  g.fillRect(0, 0, s, 46)
   g.fillStyle = 'rgba(0,0,0,.18)'
-  g.fillRect(0, 26, s, 2)
-  for (const x of [20, s / 2, s - 20]) {
+  g.fillRect(0, 46, s, 4)
+  for (const x of [40, s / 2, s - 40]) {
     g.fillStyle = '#a67c33'
     g.beginPath()
-    g.arc(x, 13, 9, 0, 7)
+    g.arc(x, 23, 16, 0, 7)
     g.fill()
     g.fillStyle = '#3b2c12'
     g.beginPath()
-    g.arc(x, 13, 4.5, 0, 7)
+    g.arc(x, 23, 8, 0, 7)
     g.fill()
   }
   return c

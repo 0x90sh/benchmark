@@ -67,7 +67,7 @@ export default {
       pick: id => document.getElementById('cat-' + id)?.scrollIntoView({behavior: calm ? 'auto' : 'smooth'}),
       lead: html`<div class="say">
         <h1>${cats.length ? `${plural(st.challenges.length, 'challenge')} in ${plural(cats.length, 'category', 'categories')}` : 'No challenges yet'}</h1>
-        <p>${busy ? `${plural(busy, 'service')} still building. They can be played as soon as they are ready.` : cats.length ? 'Every category flies its own signal flag.' : 'Drop a folder with a challenge.yml into the challenges folder, then reload.'}</p>
+        <p>${busy ? `${plural(busy, 'service')} still building. They can be played as soon as they are ready.` : cats.length ? 'Pick a flag to jump to its challenges.' : 'Drop a folder with a challenge.yml into the challenges folder, then reload.'}</p>
       </div>
       <div class="side"><button class="soft" data-do="reload">Reload from disk</button></div>`,
     }

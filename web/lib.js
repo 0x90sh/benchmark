@@ -112,11 +112,7 @@ export const words = {
 
 export const pole = (letter, state, title) => html`<i class="flag ${state}" title="${title ?? ''}"><svg aria-hidden="true"><use href="#flag-${letter}"/></svg></i>`
 
-export const mini = (strip, info) => html`<span class="mini" aria-hidden="true">${strip.map((c, i) => {
-  const x = info[c.id]
-  const gap = i && info[strip[i - 1].id]?.category != x?.category
-  return html`<i class="flag ${c.status}${gap ? ' gap' : ''}"><svg><use href="#flag-${letterOf(x?.category)}"/></svg></i>`
-})}</span>`
+export const mini = strip => html`<span class="mini" aria-hidden="true">${strip.map((c, i) => html`<i class="flag ${c.status}${i && strip[i - 1].category != c.category ? ' gap' : ''}"><svg><use href="#flag-${letterOf(c.category)}"/></svg></i>`)}</span>`
 
 export function say(text, bad) {
   const el = $('#toast')

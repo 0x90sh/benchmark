@@ -34,7 +34,7 @@ body {
 }
 body[data-sky=tall] { --h: clamp(430px, 60vh, 580px); }
 body[data-sky=mid] { --h: 400px; }
-body[data-sky=low] { --h: 350px; }
+body[data-sky=low] { --h: 430px; }
 body[data-sky=full] { --h: calc(100dvh - var(--head)); }
 body[data-sky=none] { background-size: 100% 260px; }
 

@@ -17,7 +17,7 @@ function flags(d, at) {
   return d.attempts.map(a => {
     let s = a.status
     if (at != null) s = a.started == null || a.started > at ? 'open' : a.ended && a.ended <= at ? a.status : 'running'
-    return {id: a.challenge, state: s, letter: letter(a), group: a.category}
+    return {id: a.challenge, name: a.name, state: s, letter: letter(a), group: a.category}
   })
 }
 

@@ -28,7 +28,7 @@ export function connect({url, prompt}) {
     </ol>`
 }
 
-export const waiting = () => html`<p class="hold">${pole('r', 'running')}Waiting for the first call. This switches by itself.</p>`
+export const waiting = () => html`<p class="hold">${pole('web', 'running')}Waiting for the first call. This switches by itself.</p>`
 
 export const input = {model: v => ui.model = v.trim()}
 export const acts = {who: k => ui.who = k}

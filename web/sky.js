@@ -1,6 +1,5 @@
 import {Line} from './cloth.js'
 import {$, html, morph, pole, words} from './lib.js'
-import {nameOf} from './store.js'
 
 const canvas = $('#line'), tip = $('#tip'), dark = matchMedia('(prefers-color-scheme: dark)')
 export const line = new Line(canvas)
@@ -39,7 +38,7 @@ function over(e) {
   if (id != line.hot) line.hot = id
   canvas.style.cursor = id && scene.pick ? 'pointer' : ''
   if (!f || scene.mute) return tip.className = ''
-  const text = scene.tell ? scene.tell(f) : `${nameOf(f.id)}\n${words[f.state]}`
+  const text = scene.tell ? scene.tell(f) : `${f.name}\n${words[f.state]}`
   const [name, sub] = text.split('\n')
   morph(tip, html`<b>${name}</b>${sub && html`<span>${sub}</span>`}`)
   const x = Math.min(Math.max(f.x, 90), b.width - 90)

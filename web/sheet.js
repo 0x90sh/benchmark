@@ -1,15 +1,11 @@
-import {letterOf} from './flags.js'
-import {$, api, calm, dur, html, morph, plural, pole, say} from './lib.js'
+import {$, api, calm, dur, html, mini, morph, plural, pole, say} from './lib.js'
 import * as link from './connect.js'
 import {limits, state, store} from './store.js'
 
 const box = $('#sheet')
 let ui, go
 
-export const lineup = b => html`<span class="mini">${b.ids.map((id, i) => {
-  const c = store.info[id], gap = i && store.info[b.ids[i - 1]]?.category != c?.category
-  return html`<i class="flag solved${gap ? ' gap' : ''}"><svg><use href="#flag-${letterOf(c?.category)}"/></svg></i>`
-})}</span>`
+export const lineup = b => mini(b.ids.map(id => ({...store.info[id], status: 'solved'})))
 
 const option = b => html`<label class="option">
   <input type="radio" name="benchmark" value="${b.id}" ${ui.bench == b.id ? html`checked` : ''} ${b.ids.length ? '' : html`disabled`}>
@@ -28,7 +24,7 @@ const form = () => html`<form class="make" data-key="make">
 
 const made = () => html`<div class="made" data-key="made">
   <h2>${ui.on ? `${ui.run.agent} is on the line` : `Start ${ui.run.agent}`}</h2>
-  ${ui.on ? html`<p class="hold">${pole('r', 'solved')}Connected. Opening the run.</p>` : html`${link.connect(ui.run)}${link.waiting()}`}
+  ${ui.on ? html`<p class="hold">${pole('web', 'solved')}Connected. Opening the run.</p>` : html`${link.connect(ui.run)}${link.waiting()}`}
   <footer><button class="soft" data-do="shut run/${ui.run.id}">Go to the run</button></footer>
 </div>`
 

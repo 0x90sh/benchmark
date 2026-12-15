@@ -1,4 +1,3 @@
-import {assign} from './flags.js'
 import {api} from './lib.js'
 
 export const store = {brand: {}, state: null, info: {}}
@@ -6,7 +5,6 @@ export const store = {brand: {}, state: null, info: {}}
 export function learn(st) {
   store.state = st
   store.info = Object.fromEntries(st.challenges.map(c => [c.id, c]))
-  assign(st.challenges.map(c => c.category))
   return st
 }
 

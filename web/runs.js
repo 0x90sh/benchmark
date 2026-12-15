@@ -1,23 +1,18 @@
 import {letterOf} from './flags.js'
 import {ago, api, dur, html, mini, plural, pole, usd} from './lib.js'
-import {benchName, nameOf, state, store} from './store.js'
+import {benchName, state, store} from './store.js'
 
 const ui = {q: '', bench: '', more: 40}
 
 export const working = r => r.strip.find(c => c.status == 'running')
 
-export function flagsOf(strip) {
-  return strip.map(c => {
-    const category = store.info[c.id]?.category
-    return {id: c.id, state: c.status, letter: letterOf(category), group: category}
-  })
-}
+export const flagsOf = strip => strip.map(c => ({id: c.id, name: c.name, state: c.status, letter: letterOf(c.category), group: c.category}))
 
 export const legend = () => html`<ul class="legend">
-  <li>${pole('r', 'open')}Not tried</li>
-  <li>${pole('r', 'running')}Working</li>
-  <li>${pole('r', 'solved')}Solved</li>
-  <li>${pole('r', 'timeout')}Not solved</li>
+  <li>${pole('web', 'open')}Not tried</li>
+  <li>${pole('web', 'running')}Working</li>
+  <li>${pole('web', 'solved')}Solved</li>
+  <li>${pole('web', 'timeout')}Not solved</li>
 </ul>`
 
 function pick(list) {
@@ -26,7 +21,7 @@ function pick(list) {
 
 function lead(r) {
   const on = working(r)
-  const title = on ? `${r.agent} is working on ${nameOf(on.id)}`
+  const title = on ? `${r.agent} is working on ${on.name}`
     : r.status == 'ready' ? `${r.agent} has not called in yet`
     : r.status == 'active' ? `${r.agent} is between challenges`
     : `${r.agent} solved ${r.solved} of ${r.total}`
@@ -50,10 +45,10 @@ const empty = () => html`<div class="say">
 
 function row(r) {
   const on = working(r)
-  const sub = r.status == 'ready' ? `created ${ago(r.created)}` : r.status == 'done' ? ago(r.ended || r.created) : on ? `working on ${nameOf(on.id)}` : `started ${ago(r.started)}`
+  const sub = r.status == 'ready' ? `created ${ago(r.created)}` : r.status == 'done' ? ago(r.ended || r.created) : on ? `working on ${on.name}` : `started ${ago(r.started)}`
   return html`<a class="row run" href="#/run/${r.id}" data-key="r${r.id}" data-warm="run/${r.id}">
     <span class="who"><b>${r.agent}</b><small>${[benchName(r.benchmark), sub, r.note].filter(Boolean).join(', ')}</small></span>
-    ${mini(r.strip, store.info)}
+    ${mini(r.strip)}
     <span class="num big"><b>${r.solved}</b> of ${r.total}</span>
     <span class="num">${r.time ? dur(r.time) : ''}</span>
     <span class="num">${r.cost ? usd(r.cost) : ''}</span>
@@ -81,7 +76,7 @@ export default {
     const r = runs.length && pick(runs)
     if (r) return {flags: flagsOf(r.strip), lead: lead(r), href: `#/run/${r.id}`}
     const ids = store.state.benchmarks[0]?.ids || []
-    return {flags: flagsOf(ids.map(id => ({id, status: 'open'}))), lead: empty()}
+    return {flags: flagsOf(ids.map(id => ({...store.info[id], status: 'open'}))), lead: empty()}
   },
   view(runs) {
     if (!runs.length) return html``

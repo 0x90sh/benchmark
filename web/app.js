@@ -29,7 +29,7 @@ function paint() {
   const {page, data} = here
   document.title = `${page.title(data)} on ${store.brand.name}`
   const scene = page.scene?.(data)
-  show(scene, {size: page == challenges ? 'low' : scene?.flags.length > 8 ? 'tall' : 'mid'})
+  show(scene, {size: page == challenges ? 'low' : scene?.flags.length > 8 ? 'tall' : 'mid', max: page == challenges ? 210 : 150})
   morph($('#page'), page.view(data))
   page.after?.(data)
 }
