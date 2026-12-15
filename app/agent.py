@@ -1,5 +1,7 @@
-from fastapi import APIRouter, Depends, Request, Response
-from fastapi.responses import JSONResponse, PlainTextResponse
+import asyncio
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.routing import APIRoute
 
 from . import catalog, db, runs
@@ -101,7 +103,7 @@ async def download(cid: str, name: str, run=Depends(active)):
         raise runs.Problem(409, f"files are available after you start {cid}. POST {runs.base(run)}/challenges/{cid}/start first")
     if not c or name not in c.files():
         raise runs.Problem(404, f"no file {name} in {cid}. GET {runs.base(run)}/challenges/{cid} lists the files")
-    return Response(c.read(name), media_type="application/octet-stream", headers={"content-disposition": f'attachment; filename="{name.rsplit("/", 1)[-1]}"'})
+    return FileResponse(await asyncio.to_thread(c.file, name), media_type="application/octet-stream", filename=name.rsplit("/", 1)[-1])
 
 
 @router.post("/finish")
@@ -119,13 +121,20 @@ def prompt(run=Depends(live)):
 async def transcript(request: Request, run=Depends(known)):
     if int(request.headers.get("content-length") or 0) > MAX_TRANSCRIPT:
         raise runs.Problem(413, "the transcript is too large")
-    body = await request.body()
-    if len(body) > MAX_TRANSCRIPT:
-        raise runs.Problem(413, "the transcript is too large")
     path = DATA / "transcripts"
     path.mkdir(exist_ok=True)
-    (path / f"{run['id']}.jsonl").write_bytes(body)
-    return {"ok": True, "bytes": len(body)}
+    tmp, n = path / f"{run['id']}.part", 0
+    try:
+        with tmp.open("wb") as f:
+            async for chunk in request.stream():
+                n += len(chunk)
+                if n > MAX_TRANSCRIPT:
+                    raise runs.Problem(413, "the transcript is too large")
+                f.write(chunk)
+        tmp.replace(path / f"{run['id']}.jsonl")
+    finally:
+        tmp.unlink(missing_ok=True)
+    return {"ok": True, "bytes": n}
 
 
 @router.api_route("/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"])

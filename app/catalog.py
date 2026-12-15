@@ -1,7 +1,7 @@
 import fnmatch
 import hashlib
-import io
 import re
+import secrets
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -42,24 +42,29 @@ class Challenge:
     source: str | None
     decoys: list[str]
     path: Path
-    digest: str
+    digest: str | None
 
     def files(self):
         names = sorted(p.relative_to(self.path / "files").as_posix() for p in (self.path / "files").rglob("*") if p.is_file())
         return names + ["source.zip"] if self.source else names
 
-    def read(self, name):
+    def file(self, name):
         if name == "source.zip" and self.source:
-            buf = io.BytesIO()
+            return self.bundle()
+        return self.path / "files" / name
+
+    def bundle(self):
+        out = config.DATA / "cache" / f"{self.id}-{self.digest[:16]}.zip"
+        if not out.exists():
+            out.parent.mkdir(exist_ok=True)
+            tmp = out.with_suffix(f".{secrets.token_hex(4)}")
             root = self.path / self.source
-            with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
                 for p in sorted(root.rglob("*")):
                     if p.is_file():
                         z.write(p, p.relative_to(root).as_posix())
-            return buf.getvalue()
-        if name not in self.files():
-            raise FileNotFoundError(name)
-        return (self.path / "files" / name).read_bytes()
+            tmp.replace(out)
+        return out
 
     def flag_hash(self):
         if self.flag == "dynamic":
@@ -86,7 +91,9 @@ def folder_digest(path):
     for p in sorted(path.rglob("*")):
         if p.is_file():
             h.update(p.relative_to(path).as_posix().encode())
-            h.update(p.read_bytes())
+            with p.open("rb") as f:
+                while chunk := f.read(1 << 20):
+                    h.update(chunk)
     return h.hexdigest()
 
 
@@ -101,6 +108,7 @@ def read_challenge(yml):
         raise ValueError("dynamic flags need a Dockerfile")
     if not flag:
         raise ValueError("file challenges need a flag")
+    source = str(d["source"]) if d.get("source") else None
     return Challenge(
         id=path.name,
         name=str(d.get("name", path.name)),
@@ -111,10 +119,10 @@ def read_challenge(yml):
         port=int(d["port"]) if d.get("port") else None,
         time=duration(d["time"]) if d.get("time") else None,
         attempts=int(d["attempts"]) if d.get("attempts") else None,
-        source=d.get("source"),
+        source=source,
         decoys=[str(x) for x in d.get("decoys") or []],
         path=path,
-        digest=folder_digest(path),
+        digest=folder_digest(path if hosted else path / source) if hosted or source else None,
     )
 
 
