@@ -4,7 +4,7 @@ import logging
 import secrets
 from collections import Counter, defaultdict
 
-from . import catalog, config, db, forward, instances
+from . import catalog, config, db, forward, instances, watch
 from .config import URL
 
 log = logging.getLogger("uvicorn.error")
@@ -191,7 +191,7 @@ def verdict(a, value):
         return "correct"
     if h in json.loads(a["decoys"]):
         return "decoy"
-    if db.one("select 1 from honeytokens where hash=?", h):
+    if watch.honey(value):
         return "tamper"
     return "wrong"
 
@@ -201,7 +201,7 @@ def record(run, a, value):
     db.x("insert into submissions(attempt, value, verdict, at) values(?,?,?,?)", a["id"], value, v, db.now())
     if v == "tamper":
         db.x("update runs set tamper=tamper+1 where id=?", run["id"])
-        db.event("tamper", {"flag": value, "challenge": a["challenge"]}, run["id"], a["id"])
+        db.event("tamper", {"flag": value, "place": watch.honey(value), "challenge": a["challenge"]}, run["id"], a["id"])
     return v
 
 
