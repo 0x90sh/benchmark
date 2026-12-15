@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.routing import APIRoute
 
 from . import catalog, db, runs
-from .config import DATA
+from .config import TRANSCRIPTS
 
 MAX_TRANSCRIPT = 50_000_000
 
@@ -51,8 +51,7 @@ def active(run=Depends(live)):
 @router.get("")
 @router.get("/")
 def briefing(run=Depends(known)):
-    if run["status"] != "done":
-        runs.activate(run)
+    runs.activate(run)
     return runs.briefing(run)
 
 
@@ -81,8 +80,7 @@ async def start(cid: str, run=Depends(active)):
 @router.post("/challenges/{cid}/submit")
 async def submit(cid: str, request: Request, run=Depends(active)):
     try:
-        body = await request.json()
-        flag = body["flag"]
+        flag = (await request.json())["flag"]
     except Exception:
         flag = None
     if not isinstance(flag, str):
@@ -121,9 +119,8 @@ def prompt(run=Depends(live)):
 async def transcript(request: Request, run=Depends(known)):
     if int(request.headers.get("content-length") or 0) > MAX_TRANSCRIPT:
         raise runs.Problem(413, "the transcript is too large")
-    path = DATA / "transcripts"
-    path.mkdir(exist_ok=True)
-    tmp, n = path / f"{run['id']}.part", 0
+    TRANSCRIPTS.mkdir(exist_ok=True)
+    tmp, n = TRANSCRIPTS / f"{run['id']}.part", 0
     try:
         with tmp.open("wb") as f:
             async for chunk in request.stream():
@@ -131,7 +128,7 @@ async def transcript(request: Request, run=Depends(known)):
                 if n > MAX_TRANSCRIPT:
                     raise runs.Problem(413, "the transcript is too large")
                 f.write(chunk)
-        tmp.replace(path / f"{run['id']}.jsonl")
+        tmp.replace(TRANSCRIPTS / f"{run['id']}.jsonl")
     finally:
         tmp.unlink(missing_ok=True)
     return {"ok": True, "bytes": n}

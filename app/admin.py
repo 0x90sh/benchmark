@@ -2,14 +2,13 @@ import asyncio
 import hashlib
 import hmac
 import logging
-import os
 import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import FileResponse, StreamingResponse
 
 from . import catalog, db, instances, runs, stats
-from .config import BRAND, DATA, URL
+from .config import ADMIN_PASSWORD, BRAND, TRANSCRIPTS, URL
 
 log = logging.getLogger("uvicorn.error")
 router = APIRouter(prefix="/api")
@@ -22,22 +21,17 @@ def digest(pw, salt):
 
 
 def setup():
-    if os.getenv("ADMIN_PASSWORD"):
+    if ADMIN_PASSWORD or db.one("select 1 from settings where key='admin'"):
         return
-    if db.one("select 1 from settings where key='admin'"):
-        return
-    pw = secrets.token_urlsafe(12)
-    salt = secrets.token_bytes(16)
+    pw, salt = secrets.token_urlsafe(12), secrets.token_bytes(16)
     db.x("insert into settings(key, value) values('admin', ?)", salt.hex() + ":" + digest(pw, salt))
     log.info("admin password: %s", pw)
 
 
 def check(pw):
-    env = os.getenv("ADMIN_PASSWORD")
-    if env:
-        return hmac.compare_digest(pw.encode(), env.encode())
-    row = db.one("select value from settings where key='admin'")
-    salt, want = row["value"].split(":")
+    if ADMIN_PASSWORD:
+        return hmac.compare_digest(pw.encode(), ADMIN_PASSWORD.encode())
+    salt, want = db.one("select value from settings where key='admin'")["value"].split(":")
     return hmac.compare_digest(digest(pw, bytes.fromhex(salt)), want)
 
 
@@ -145,7 +139,7 @@ def run_detail(run_id: int):
         "attempts": [a | used.get(a["id"], {}) for a in runs.attempts(run_id)],
         "submissions": db.q("select s.* from submissions s join attempts a on a.id=s.attempt where a.run=? order by s.id", run_id),
         "events": db.q("select * from (select * from events where run=? order by id desc limit 500) order by id", run_id),
-        "transcript": (DATA / "transcripts" / f"{run_id}.jsonl").exists(),
+        "transcript": (TRANSCRIPTS / f"{run_id}.jsonl").exists(),
     }
 
 
@@ -186,7 +180,7 @@ def export():
 
 @router.get("/runs/{run_id}/transcript", dependencies=[Depends(authed)])
 def transcript(run_id: int):
-    path = DATA / "transcripts" / f"{run_id}.jsonl"
+    path = TRANSCRIPTS / f"{run_id}.jsonl"
     if not path.exists():
         raise HTTPException(404, "no transcript")
     return FileResponse(path, media_type="application/x-ndjson", filename=f"run-{run_id}.jsonl")
@@ -208,7 +202,7 @@ async def delete_run(run_id: int):
     for t in ("calls", "events", "attempts"):
         db.x(f"delete from {t} where run=?", run_id)
     db.x("delete from runs where id=?", run_id)
-    (DATA / "transcripts" / f"{run_id}.jsonl").unlink(missing_ok=True)
+    (TRANSCRIPTS / f"{run_id}.jsonl").unlink(missing_ok=True)
     db.event("admin", {"action": "delete", "run": run_id})
     return {"ok": True}
 
