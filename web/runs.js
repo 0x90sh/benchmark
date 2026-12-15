@@ -1,4 +1,4 @@
-import {ago, api, dur, html, mini, plural, pole, usd} from './lib.js'
+import {$, ago, api, dur, html, mini, plural, pole, usd} from './lib.js'
 import {benchName, state} from './store.js'
 
 const ui = {q: '', bench: '', more: 40}
@@ -95,8 +95,7 @@ export default {
     more: () => ui.more += 40,
     clear() {
       ui.q = ui.bench = ''
-      const i = document.querySelector('[data-in=find]')
-      if (i) i.value = ''
+      $('[data-in=find]').value = ''
     },
   },
 }

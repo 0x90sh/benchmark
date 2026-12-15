@@ -1,13 +1,7 @@
 import {dur, kilo, sentence} from './lib.js'
 import {nameOf} from './store.js'
 
-function read(e) {
-  try {
-    return JSON.parse(e.detail)
-  } catch {
-    return {}
-  }
-}
+const read = e => JSON.parse(e.detail)
 
 const touched = {
   exec_create: 'Ran a command inside',

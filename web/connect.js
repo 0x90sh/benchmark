@@ -6,7 +6,7 @@ const names = {claude: 'Claude Code', codex: 'Codex', other: 'Another agent'}
 const line = text => html`<div class="code"><pre>${text}</pre><button data-do="copy">Copy</button></div>`
 
 export function connect({url, prompt}) {
-  const [origin, token] = [url.split('/r/')[0], url.split('/r/')[1].replace('/', '')]
+  const [origin, rest] = url.split('/r/'), token = rest.replace('/', '')
   const curl = /win/i.test(navigator.platform) ? 'curl.exe' : 'curl'
   const tabs = html`<div class="choice" role="group" aria-label="Agent">
     ${Object.entries(names).map(([k, v]) => html`<button type="button" data-do="who ${k}" aria-pressed="${ui.who == k}">${v}</button>`)}

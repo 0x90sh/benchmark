@@ -40,7 +40,7 @@ export async function open(to, bench) {
   box.textContent = ''
   draw()
   box.showModal()
-  $('[name=agent]', box)?.focus()
+  $('[name=agent]', box).focus()
 }
 
 export function shut(where) {
