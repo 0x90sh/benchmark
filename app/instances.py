@@ -20,24 +20,20 @@ def image(c):
     return f"bench/{c.id}:{c.digest[:12]}"
 
 
-def exposed(tag, c):
-    if c.port is None:
-        ports = client.images.get(tag).attrs["Config"].get("ExposedPorts") or {}
-        c.port = int(next(iter(ports)).split("/")[0]) if ports else None
-
-
 def build(c):
     tag = image(c)
     try:
         try:
-            client.images.get(tag)
+            img = client.images.get(tag)
         except docker.errors.ImageNotFound:
-            client.images.build(path=str(c.path), tag=tag, labels={"bench": "image"}, rm=True)
-        exposed(tag, c)
+            img, _ = client.images.build(path=str(c.path), tag=tag, labels={"bench": "image"}, rm=True)
+        if c.port is None:
+            ports = img.attrs["Config"].get("ExposedPorts")
+            c.port = int(next(iter(ports)).split("/")[0]) if ports else None
         BUILDS[c.id] = "ready" if c.port else "failed: no port, set port: or EXPOSE"
     except docker.errors.BuildError as e:
-        lines = [l.get("stream") or l.get("error") or "" for l in e.build_log]
-        BUILDS[c.id] = "failed: " + ([l.strip() for l in lines if l.strip()] or [str(e)])[-1]
+        lines = [(l.get("stream") or l.get("error") or "").strip() for l in e.build_log]
+        BUILDS[c.id] = "failed: " + ([l for l in lines if l] or [str(e)])[-1]
     except Exception as e:
         BUILDS[c.id] = f"failed: {e}"
 
