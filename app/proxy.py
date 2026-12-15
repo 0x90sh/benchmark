@@ -1,6 +1,7 @@
 import fnmatch
 import json
 import time
+from functools import lru_cache
 
 import anyio
 import httpx
@@ -46,8 +47,13 @@ def usage(obj):
     }
 
 
+@lru_cache(1)
+def table(mtime):
+    return yaml.safe_load(PRICES.read_text()) or {}
+
+
 def price(model, u):
-    for pat, p in (yaml.safe_load(PRICES.read_text()) or {}).items():
+    for pat, p in table(PRICES.stat().st_mtime).items():
         if fnmatch.fnmatchcase(model, pat):
             return (u["input"] * p[0] + u["output"] * p[1] + u["cache_read"] * p[2] + u["cache_write"] * p[3]) / 1e6
     return 0.0
