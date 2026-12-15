@@ -59,7 +59,7 @@ const row = (d, a, i, focus) => html`<button class="row rank" data-do="focus ${i
 
 const run = r => html`<a class="row each" href="#/run/${r.run}" data-key="m${r.run}" data-warm="run/${r.run}">
   <span class="who"><b>${r.agent}</b></span>
-  ${mini(Object.entries(r.cells).map(([id, c]) => ({id, ...c})), store.info)}
+  ${mini(Object.values(r.cells))}
   <span class="num big"><b>${Object.values(r.cells).filter(c => c.status == 'solved').length}</b> solved</span>
 </a>`
 
@@ -78,11 +78,13 @@ export default {
     if (d.none) return html`<h1>Compare</h1><p class="none">There are no benchmarks yet. Add one to the benchmarks folder, then reload it from the Challenges page.</p>`
     const tabs = html`<div class="choice" role="group" aria-label="Benchmark">${store.state.benchmarks.map(b => html`<a href="#/compare/${encodeURIComponent(b.id)}" data-warm="compare/${b.id}" ${b.id == d.id ? html`aria-current="page"` : ''}>${b.name}</a>`)}</div>`
     const top = html`<h1>Compare agents</h1>${tabs}`
-    if (!d.agents.length) return html`${top}<p class="none">Nobody has played ${benchName(d.id)} yet. <button class="text" data-do="new ${d.id}">Start a run</button></p>`
+    const other = d.other > 0 && html`<p class="soft-text">${plural(d.other, 'older run')} played a different set of challenges and ${d.other == 1 ? 'is' : 'are'} left out, so the comparison stays fair.</p>`
+    if (!d.agents.length) return html`${top}${other}<p class="none">Nobody has played ${benchName(d.id)} yet. <button class="text" data-do="new ${d.id}">Start a run</button></p>`
     const focus = d.agents.some(a => a.agent == ui.agent) ? ui.agent : d.agents[0].agent
     return html`${top}
       <section data-key="board">
         <p class="soft-text">Ranked by challenges solved, then by typical solve time, then by fewest wrong flags. Brighter flags were solved more often.</p>
+        ${other}
         <div class="list" data-plate><i class="plate" data-key="plate" data-own></i>
           <div class="rank cols" data-key="cols"><span></span><span>Agent</span><span>Challenges</span><span class="num">Solved per run</span><span class="num">Typical solve</span><span class="num">Wrong flags</span><span class="num">Cost per run</span></div>
           ${d.agents.map((a, i) => row(d, a, i, focus))}

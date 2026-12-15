@@ -46,7 +46,7 @@ def many(runs):
     out = {}
     for r in runs:
         rows = atts[r["id"]]
-        strip = [{"id": a["challenge"], "status": a["status"], "secs": secs(a, t)} for a in rows]
+        strip = [{"id": a["challenge"], "name": a["name"], "category": a["category"], "status": a["status"], "secs": secs(a, t)} for a in rows]
         done = [s["secs"] for s in strip if s["status"] == "solved"]
         u = used.get(r["id"], {})
         cost = round(u.get("cost", 0), 6)
@@ -79,8 +79,11 @@ def mean(xs, key, digits=3):
 
 
 def board(benchmark):
-    runs = db.q("select * from runs where benchmark=? order by id", benchmark)
-    st = many(runs)
+    b = catalog.BENCHMARKS.get(benchmark)
+    ids = set(b.ids) if b else set()
+    played = db.q("select * from runs where benchmark=? order by id", benchmark)
+    st = many(played)
+    runs = [r for r in played if {c["id"] for c in st[r["id"]]["strip"]} == ids]
     by = defaultdict(list)
     for r in runs:
         by[r["agent"]].append(st[r["id"]])
@@ -99,12 +102,12 @@ def board(benchmark):
             "tamper": sum(s["tamper"] for s in xs),
         })
     agents.sort(key=lambda a: (-a["solved"], a["median"] is None, a["median"] or 0, a["wrong"]))
-    b = catalog.BENCHMARKS.get(benchmark)
     return {
         "agents": agents,
+        "other": len(played) - len(runs),
         "challenges": list(b.ids) if b else [],
         "matrix": [
-            {"run": r["id"], "agent": r["agent"], "cells": {c["id"]: {"status": c["status"], "secs": c["secs"]} for c in st[r["id"]]["strip"]}}
+            {"run": r["id"], "agent": r["agent"], "cells": {c["id"]: c for c in st[r["id"]]["strip"]}}
             for r in runs
         ],
     }

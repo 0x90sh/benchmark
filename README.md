@@ -12,6 +12,8 @@ Open http://localhost:8000. The admin password is printed once in `docker compos
 
 ## Add a challenge
 
+Nothing ships with it, bring your own set.
+
 Make a folder under `challenges/` with a `challenge.yml`. The folder name is the id.
 
 ```yaml
