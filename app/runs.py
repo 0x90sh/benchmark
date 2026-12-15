@@ -96,6 +96,14 @@ async def finish(run_id):
         settle(run_id)
 
 
+def recover():
+    instances.remove()
+    for a in db.q("select * from attempts where status='running' and kind='hosted'"):
+        db.x("update attempts set status='error', ended=? where id=?", db.now(), a["id"])
+        db.event("infra", {"challenge": a["challenge"], "error": "the platform restarted"}, a["run"], a["id"])
+        settle(a["run"])
+
+
 async def loop():
     while True:
         await asyncio.sleep(1)

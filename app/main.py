@@ -13,7 +13,7 @@ from . import admin, agent, catalog, instances, proxy, runs, watch
 async def lifespan(app):
     admin.setup()
     catalog.load()
-    await asyncio.to_thread(instances.reconcile)
+    await asyncio.to_thread(runs.recover)
     await asyncio.to_thread(watch.start)
     instances.build_all()
     task = asyncio.create_task(runs.loop())

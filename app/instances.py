@@ -116,9 +116,3 @@ async def down(a):
     if a.get("port"):
         forward.give(a["port"])
 
-
-def reconcile():
-    remove()
-    for a in db.q("select * from attempts where status='running'"):
-        db.x("update attempts set status='error', ended=? where id=?", db.now(), a["id"])
-        db.event("infra", {"challenge": a["challenge"], "error": "the platform restarted"}, a["run"], a["id"])
