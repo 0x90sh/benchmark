@@ -1,6 +1,30 @@
 import {cloth} from './flags.js'
 
 const N = 10, M = 11, ROW = N + 1, P = ROW * (M + 1), STEP = 1 / 60
+const FINE = 3, FN = N * FINE, FM = M * FINE, FROW = FN + 1
+
+// spline weights, so a coarse simulation still draws as a soft surface
+const curve = n => Array.from({length: n * FINE + 1}, (_, a) => {
+  const c = Math.min(a / FINE | 0, n - 1), t = a / FINE - c, t2 = t * t, t3 = t2 * t
+  const w = [(-t3 + 2 * t2 - t) / 2, (3 * t3 - 5 * t2 + 2) / 2, (-3 * t3 + 4 * t2 + t) / 2, (t3 - t2) / 2]
+  if (!c) w[1] += 2 * w[0], w[2] -= w[0], w[0] = 0
+  if (c == n - 1) w[2] += 2 * w[3], w[1] -= w[3], w[3] = 0
+  return [Math.max(c - 1, 0), c, c + 1, Math.min(c + 2, n), ...w]
+})
+const across = curve(N), down = curve(M)
+const half = new Float32Array(FROW * (M + 1) * 8), full = new Float32Array(FROW * (FM + 1) * 8)
+
+function soften(v) {
+  for (let i = 0, o = 0; i <= M; i++) for (const [a, b, c, d, wa, wb, wc, wd] of across) {
+    const r = i * ROW
+    for (let k = 0; k < 8; k++) half[o++] = v[(r + a) * 8 + k] * wa + v[(r + b) * 8 + k] * wb + v[(r + c) * 8 + k] * wc + v[(r + d) * 8 + k] * wd
+  }
+  const W = FROW * 8
+  let o = 0
+  for (const [a, b, c, d, wa, wb, wc, wd] of down) for (let k = 0; k < W; k++) full[o++] = half[a * W + k] * wa + half[b * W + k] * wb + half[c * W + k] * wc + half[d * W + k] * wd
+  return full
+}
+
 const struck = {len: 1, wide: .3, grey: 1, air: .22, hold: 1}
 const poses = {
   solved: {len: 1, wide: .94, grey: 0, air: 1, hold: 1},
@@ -186,7 +210,7 @@ export class Line {
     gl.useProgram(pr)
     this.u = Object.fromEntries(['size', 'look', 'rope'].map(k => [k, gl.getUniformLocation(pr, k)]))
     const cells = []
-    for (let k = 0; k < P - ROW; k++) if (k % ROW < N) cells.push(k, k + 1, k + ROW, k + 1, k + ROW + 1, k + ROW)
+    for (let k = 0; k < FROW * FM; k++) if (k % FROW < FN) cells.push(k, k + 1, k + FROW, k + 1, k + FROW + 1, k + FROW)
     this.count = cells.length
     this.mesh = gl.createBuffer()
     this.index = gl.createBuffer()
@@ -372,7 +396,7 @@ export class Line {
       for (const f of part) {
         gl.bindTexture(gl.TEXTURE_2D, this.texture(f.letter))
         gl.uniform4f(u.look, f.now.len, Math.max(0, 1 - f.now.len), f.now.grey, shade * (f.id == this.hot || !this.hot ? 1 : .72))
-        gl.bufferData(gl.ARRAY_BUFFER, f.v, gl.STREAM_DRAW)
+        gl.bufferData(gl.ARRAY_BUFFER, soften(f.v), gl.STREAM_DRAW)
         gl.drawElements(gl.TRIANGLES, this.count, gl.UNSIGNED_SHORT, 0)
       }
     }
