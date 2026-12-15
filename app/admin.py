@@ -6,7 +6,7 @@ import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
-from . import catalog, db, instances, runs
+from . import catalog, db, instances, runs, stats
 from .config import BRAND, DATA
 
 log = logging.getLogger("uvicorn.error")
@@ -116,10 +116,9 @@ def new_run(body: dict):
 
 @router.get("/runs", dependencies=[Depends(authed)])
 def list_runs():
-    return db.q(
-        "select r.*, (select count(*) from attempts where run=r.id) total, "
-        "(select count(*) from attempts where run=r.id and status='solved') solved from runs r order by id desc"
-    )
+    rows = db.q("select * from runs order by id desc")
+    st = stats.many(rows)
+    return [r | st[r["id"]] for r in rows]
 
 
 @router.get("/runs/{run_id}", dependencies=[Depends(authed)])
@@ -128,10 +127,23 @@ def run_detail(run_id: int):
     return {
         "run": run,
         "url": f"{runs.base(run)}/",
+        "stats": stats.run(run_id),
         "attempts": runs.attempts(run_id),
         "submissions": db.q("select s.* from submissions s join attempts a on a.id=s.attempt where a.run=? order by s.id", run_id),
         "events": db.q("select * from events where run=? order by id", run_id),
     }
+
+
+@router.get("/board/{benchmark}", dependencies=[Depends(authed)])
+def board(benchmark: str):
+    if benchmark not in catalog.BENCHMARKS:
+        raise HTTPException(404, "no such benchmark")
+    return stats.board(benchmark)
+
+
+@router.get("/export", dependencies=[Depends(authed)])
+def export():
+    return stats.export()
 
 
 @router.post("/runs/{run_id}/end", dependencies=[Depends(authed)])
