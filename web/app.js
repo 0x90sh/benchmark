@@ -39,9 +39,9 @@ function ago(t) {
   return s < 60 ? 'just now' : s < 3600 ? `${s / 60 | 0}m ago` : s < 86400 ? `${s / 3600 | 0}h ago` : `${s / 86400 | 0}d ago`
 }
 
-const tip = (id, status, secs) => [names[id] || id, word(status), secs != null && dur(secs)].filter(Boolean).join(', ')
+const tip = (name, status, secs) => [name, word(status), secs != null && dur(secs)].filter(Boolean).join(', ')
 const mark = (status, title) => `<i class="m ${esc(status)}" title="${esc(title)}"></i>`
-const strip = cells => `<span class="strip">${cells.map(c => mark(c.status, tip(c.id, c.status, c.secs))).join('')}</span>`
+const strip = cells => `<span class="strip">${cells.map(c => mark(c.status, tip(names[c.id] || c.id, c.status, c.secs))).join('')}</span>`
 const fig = (v, label, hot) => `<div${hot ? ' class="hot"' : ''}><b>${v}</b><span>${label}</span></div>`
 const kv = (v, label, hot) => `<span class="kv${hot ? ' hot' : ''}"><b>${esc(v)}</b><small>${label}</small></span>`
 const btn = (act, label, sure) => `<button data-act="${act}"${sure ? ` data-sure="${sure}"` : ''}${armed == act ? ' class="hot"' : ''}>${armed == act ? sure : label}</button>`
@@ -164,13 +164,20 @@ function attempt(a, subs) {
   const bad = subs.filter(x => x.verdict != 'correct' && x.at >= a.started && x.at <= a.deadline)
   return `<div class="att">
     <span class="name">${esc(a.name)} <code>${esc(a.category)}</code></span>
-    <span class="st">${mark(a.status, word(a.status))}${esc(word(a.status))}</span>
+    <span class="st">${mark(a.status, tip(a.name, a.status, used))}${esc(word(a.status))}</span>
     <span class="used">
       <span class="line"><i class="${a.status == 'solved' ? 'won' : ''}" style="width:${used == null ? 0 : Math.min(100, used / a.time * 100)}%"></i></span>
       <small>${used == null ? `limit ${dur(a.time)}` : `${dur(used)} of ${dur(a.time)}`}</small>
     </span>
-    <span class="ticks">${bad.map(x =>`<i class="${esc(x.verdict)}" title="${esc(`${x.verdict} ${x.value}`)}"></i>`).join('')}</span>
+    <span class="ticks">${bad.map(x => `<i class="${esc(x.verdict)}" title="${esc(`${x.verdict} ${x.value}`)}"></i>`).join('')}</span>
+    <span class="tok">${tokens(a)}</span>
   </div>`
+}
+
+function tokens(a) {
+  if (a.input == null) return ''
+  const title = `${kilo(a.input)} in, ${kilo(a.output)} out, ${kilo(a.cache_read)} cache read, ${kilo(a.cache_write)} cache write, ${usd(a.cost)}`
+  return `<span title="${title}">${kilo(a.input + a.output + a.cache_read + a.cache_write)} tokens</span>`
 }
 
 async function run(g, id) {
@@ -231,7 +238,7 @@ function rank(a, i, n) {
 }
 
 function matrix(d) {
-  const cell = (c, x) => x ? mark(x.status, tip(c, x.status, x.secs)) + (x.status == 'solved' ? `<small>${dur(x.secs)}</small>` : '') : ''
+  const cell = (c, x) => x ? mark(x.status, tip(names[c] || c, x.status, x.secs)) + (x.status == 'solved' ? `<small>${dur(x.secs)}</small>` : '') : ''
   return `<table class="matrix">
     <thead><tr><th></th>${d.challenges.map(c => `<th title="${esc(c)}">${esc(names[c] || c)}</th>`).join('')}</tr></thead>
     <tbody>${d.matrix.map(r => `<tr>

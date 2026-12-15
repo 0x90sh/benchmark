@@ -100,7 +100,7 @@ option { background: var(--bg); }
 .track i { display: block; height: 100%; background: var(--accent); transition: width 1s linear; }
 .clock small { color: var(--mute); font-size: 13px; }
 
-.att { display: grid; grid-template-columns: minmax(0, 1.3fr) 130px minmax(0, 1.6fr) minmax(60px, .6fr); gap: 8px 28px; align-items: center; padding: 16px 0; }
+.att { display: grid; grid-template-columns: minmax(0, 1.3fr) 130px minmax(0, 1.6fr) minmax(60px, .6fr) 100px; gap: 8px 28px; align-items: center; padding: 16px 0; }
 .att .name { font-weight: 500; overflow-wrap: anywhere; }
 .st { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .line { display: block; height: 2px; margin-bottom: 6px; background: var(--line); }
@@ -111,6 +111,7 @@ option { background: var(--bg); }
 .ticks i { width: 2px; height: 12px; background: var(--ink); }
 .ticks .decoy { background: var(--mute); }
 .ticks .tamper { background: var(--accent); }
+.tok { font: 12px var(--mono); color: var(--mute); text-align: right; }
 
 .feed { margin: 0; padding: 0; list-style: none; font: 13px/1.75 var(--mono); }
 .feed li { display: grid; grid-template-columns: 8ch 6ch minmax(0, 1fr); gap: 16px; }

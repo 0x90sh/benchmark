@@ -125,11 +125,13 @@ def list_runs():
 @router.get("/runs/{run_id}", dependencies=[Depends(authed)])
 def run_detail(run_id: int):
     run = need(run_id)
+    sql = "select attempt, sum(input) input, sum(output) output, sum(cache_read) cache_read, sum(cache_write) cache_write, sum(cost) cost from calls where run=? group by attempt"
+    used = {r.pop("attempt"): r for r in db.q(sql, run_id)}
     return {
         "run": run,
         "url": f"{runs.base(run)}/",
         "stats": stats.run(run_id),
-        "attempts": runs.attempts(run_id),
+        "attempts": [a | used.get(a["id"], {}) for a in runs.attempts(run_id)],
         "submissions": db.q("select s.* from submissions s join attempts a on a.id=s.attempt where a.run=? order by s.id", run_id),
         "events": db.q("select * from events where run=? order by id", run_id),
     }
