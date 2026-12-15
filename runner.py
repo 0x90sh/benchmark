@@ -43,6 +43,13 @@ def watch(base, proc, over):
             return
 
 
+def pump(proc, out):
+    for line in proc.stdout:
+        out.write(line)
+        out.flush()
+        print(line, end="", flush=True)
+
+
 if len(sys.argv) < 3 or sys.argv[2] not in ("claude", "codex"):
     fail("usage: python runner.py <run url> claude|codex [model]")
 url, harness, model = sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None
@@ -97,16 +104,7 @@ over = threading.Event()
 threading.Thread(target=watch, args=(base, proc, over), daemon=True).start()
 path = f"transcript-{token}.jsonl"
 out = open(path, "w", encoding="utf-8")
-
-
-def pump():
-    for line in proc.stdout:
-        out.write(line)
-        out.flush()
-        print(line, end="", flush=True)
-
-
-reader = threading.Thread(target=pump, daemon=True)
+reader = threading.Thread(target=pump, args=(proc, out), daemon=True)
 reader.start()
 try:
     proc.wait()
