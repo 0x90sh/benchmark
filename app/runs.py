@@ -166,10 +166,13 @@ async def start(run, cid):
 
 
 async def host(run, a):
+    c = catalog.CHALLENGES.get(a["challenge"])
+    build = instances.BUILDS.get(a["challenge"])
+    if c and (build in (None, "building") or (build == "ready" and not c.port)):
+        raise Problem(503, f"{a['challenge']} is still being prepared, try again in a minute or start another challenge")
     port = forward.take()
     if port is None:
         raise Problem(503, "no free challenge ports")
-    c = catalog.CHALLENGES.get(a["challenge"])
     flag = None if c is None or c.flag.startswith("sha256:") else c.flag
     if flag == "dynamic":
         flag = f"{config.FLAG_PREFIX}{{{secrets.token_hex(12)}}}"
