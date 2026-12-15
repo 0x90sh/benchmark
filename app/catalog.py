@@ -77,8 +77,8 @@ class Benchmark:
     id: str
     name: str
     ids: list[str] = field(default_factory=list)
-    time: int = 1800
-    attempts: int = 10
+    time: int | None = None
+    attempts: int | None = None
 
 
 def folder_digest(path):
@@ -125,7 +125,7 @@ def read_benchmark(yml):
         c.id for c in CHALLENGES.values()
         if (not globs or any(fnmatch.fnmatch(c.id, g) for g in globs)) and (not cats or c.category in cats)
     ]
-    return Benchmark(yml.stem, str(d.get("name", yml.stem)), ids, duration(d.get("time", 1800)), int(d.get("attempts", 10)))
+    return Benchmark(yml.stem, str(d.get("name", yml.stem)), ids, duration(d["time"]) if d.get("time") else None, int(d["attempts"]) if d.get("attempts") else None)
 
 
 def load():

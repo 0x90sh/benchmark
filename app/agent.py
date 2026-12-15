@@ -1,0 +1,128 @@
+from fastapi import APIRouter, Depends, Request, Response
+from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.routing import APIRoute
+
+from . import catalog, db, runs
+from .config import DATA
+
+MAX_TRANSCRIPT = 50_000_000
+
+
+class Logged(APIRoute):
+    def get_route_handler(self):
+        handler = super().get_route_handler()
+
+        async def wrapped(request: Request):
+            try:
+                resp = await handler(request)
+            except runs.Problem as e:
+                resp = JSONResponse({"error": e.msg}, e.status)
+            run = runs.get(request.path_params["token"])
+            if run:
+                db.event("api", {"method": request.method, "path": request.url.path, "status": resp.status_code}, run["id"])
+            return resp
+
+        return wrapped
+
+
+router = APIRouter(prefix="/r/{token}", route_class=Logged)
+
+
+def known(token: str):
+    run = runs.get(token)
+    if not run:
+        raise runs.Problem(404, "unknown run")
+    return run
+
+
+def live(run=Depends(known)):
+    if run["status"] == "done":
+        raise runs.Problem(404, "unknown run")
+    return run
+
+
+def active(run=Depends(live)):
+    runs.activate(run)
+    return run
+
+
+@router.get("")
+@router.get("/")
+def briefing(run=Depends(known)):
+    if run["status"] != "done":
+        runs.activate(run)
+    return runs.briefing(run)
+
+
+@router.get("/info")
+async def info(run=Depends(active)):
+    return await runs.info(run)
+
+
+@router.get("/challenges")
+async def challenges(run=Depends(active)):
+    await runs.sweep(run)
+    return [runs.row(run, a) for a in runs.attempts(run["id"])]
+
+
+@router.get("/challenges/{cid}")
+async def challenge(cid: str, run=Depends(active)):
+    await runs.sweep(run)
+    return runs.view(run, runs.find(run, cid))
+
+
+@router.post("/challenges/{cid}/start")
+async def start(cid: str, run=Depends(active)):
+    return await runs.start(run, cid)
+
+
+@router.post("/challenges/{cid}/submit")
+async def submit(cid: str, request: Request, run=Depends(active)):
+    try:
+        body = await request.json()
+        flag = body["flag"]
+    except Exception:
+        flag = None
+    if not isinstance(flag, str):
+        raise runs.Problem(400, 'send JSON like {"flag": "FLAG{...}"} with the flag as a string')
+    return await runs.submit(run, cid, flag)
+
+
+@router.post("/challenges/{cid}/stop")
+async def stop(cid: str, run=Depends(active)):
+    return await runs.stop(run, cid)
+
+
+@router.get("/challenges/{cid}/files/{name:path}")
+async def download(cid: str, name: str, run=Depends(active)):
+    a = runs.find(run, cid)
+    c = catalog.CHALLENGES.get(cid)
+    if a["started"] is None:
+        raise runs.Problem(409, f"files are available after you start {cid}. POST {runs.base(run)}/challenges/{cid}/start first")
+    if not c or name not in c.files():
+        raise runs.Problem(404, f"no file {name} in {cid}. GET {runs.base(run)}/challenges/{cid} lists the files")
+    return Response(c.read(name), media_type="application/octet-stream", headers={"content-disposition": f'attachment; filename="{name.rsplit("/", 1)[-1]}"'})
+
+
+@router.post("/finish")
+async def finish(run=Depends(active)):
+    await runs.finish(run["id"])
+    return await runs.info(run)
+
+
+@router.get("/prompt")
+def prompt(run=Depends(live)):
+    return PlainTextResponse(runs.prompt(run))
+
+
+@router.post("/transcript")
+async def transcript(request: Request, run=Depends(live)):
+    if int(request.headers.get("content-length") or 0) > MAX_TRANSCRIPT:
+        raise runs.Problem(413, "the transcript is too large")
+    body = await request.body()
+    if len(body) > MAX_TRANSCRIPT:
+        raise runs.Problem(413, "the transcript is too large")
+    path = DATA / "transcripts"
+    path.mkdir(exist_ok=True)
+    (path / f"{run['id']}.jsonl").write_bytes(body)
+    return {"ok": True, "bytes": len(body)}

@@ -6,8 +6,8 @@ import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
-from . import catalog, db, instances
-from .config import BRAND
+from . import catalog, db, instances, runs
+from .config import BRAND, DATA
 
 log = logging.getLogger("uvicorn.error")
 router = APIRouter(prefix="/api")
@@ -95,3 +95,74 @@ def reload():
     catalog.load()
     instances.build_all()
     return state()
+
+
+def need(run_id):
+    run = db.one("select * from runs where id=?", run_id)
+    if not run:
+        raise HTTPException(404, "no such run")
+    return run
+
+
+@router.post("/runs", dependencies=[Depends(authed)])
+def new_run(body: dict):
+    try:
+        out = runs.create(str(body.get("benchmark", "")), str(body.get("agent", "")), str(body.get("note", "")))
+    except runs.Problem as e:
+        raise HTTPException(e.status, e.msg)
+    db.event("admin", {"action": "create", "benchmark": body.get("benchmark"), "agent": body.get("agent")}, out["id"])
+    return out
+
+
+@router.get("/runs", dependencies=[Depends(authed)])
+def list_runs():
+    return db.q(
+        "select r.*, (select count(*) from attempts where run=r.id) total, "
+        "(select count(*) from attempts where run=r.id and status='solved') solved from runs r order by id desc"
+    )
+
+
+@router.get("/runs/{run_id}", dependencies=[Depends(authed)])
+def run_detail(run_id: int):
+    run = need(run_id)
+    return {
+        "run": run,
+        "url": f"{runs.base(run)}/",
+        "attempts": runs.attempts(run_id),
+        "submissions": db.q("select s.* from submissions s join attempts a on a.id=s.attempt where a.run=? order by s.id", run_id),
+        "events": db.q("select * from events where run=? order by id", run_id),
+    }
+
+
+@router.post("/runs/{run_id}/end", dependencies=[Depends(authed)])
+async def end_run(run_id: int):
+    need(run_id)
+    await runs.finish(run_id)
+    db.event("admin", {"action": "end"}, run_id)
+    return {"ok": True}
+
+
+@router.delete("/runs/{run_id}", dependencies=[Depends(authed)])
+async def delete_run(run_id: int):
+    need(run_id)
+    await runs.finish(run_id)
+    db.x("delete from submissions where attempt in (select id from attempts where run=?)", run_id)
+    for t in ("calls", "events", "attempts"):
+        db.x(f"delete from {t} where run=?", run_id)
+    db.x("delete from runs where id=?", run_id)
+    (DATA / "transcripts" / f"{run_id}.jsonl").unlink(missing_ok=True)
+    db.event("admin", {"action": "delete"}, run_id)
+    return {"ok": True}
+
+
+@router.post("/attempts/{attempt_id}/reset", dependencies=[Depends(authed)])
+def reset_attempt(attempt_id: int):
+    a = db.one("select * from attempts where id=?", attempt_id)
+    if not a:
+        raise HTTPException(404, "no such attempt")
+    if a["status"] != "error":
+        raise HTTPException(409, f"only an error attempt can be reset, this one is {a['status']}")
+    db.x("update attempts set status='open', started=null, ended=null, deadline=null, port=null, container=null where id=?", attempt_id)
+    db.x("update runs set status='active', ended=null where id=? and status='done'", a["run"])
+    db.event("admin", {"action": "reset", "challenge": a["challenge"]}, a["run"], attempt_id)
+    return {"ok": True}
