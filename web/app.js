@@ -12,7 +12,9 @@ import activity from './activity.js'
 
 const routes = [[/^#\/run\/(\d+)$/, run], [/^#\/compare(?:\/(.+))?$/, compare], [/^#\/challenges$/, challenges], [/^#\/activity$/, activity], [/^/, runs]]
 const cache = new Map()
-let here = {}, turn = 0, feed, due, fresh, line
+let here = {}, turn = 0, fresh = 0, feed, due, line
+
+const out = () => document.body.classList.contains('out')
 
 const match = hash => {
   const [re, page] = routes.find(([re]) => re.test(hash))
@@ -77,9 +79,8 @@ function fail(e) {
   document.body.classList.remove('busy')
   if (e instanceof Away) return login()
   inside()
-  if (!here.data) {
-    morph($('#page'), html`<h1>This page did not load</h1><p class="none">${e.message}</p><button class="soft" data-do="again">Try again</button>`)
-  } else say(e.message, true)
+  if (here.data) say(e.message, true)
+  else morph($('#page'), html`<h1>This page did not load</h1><p class="none">${e.message}</p><button class="soft" data-do="again">Try again</button>`)
 }
 
 async function refresh() {
@@ -102,7 +103,7 @@ function soon() {
     due = 0
     cache.clear()
     refresh()
-  }, Math.max(60, 500 - (performance.now() - (fresh || 0))))
+  }, Math.max(60, 500 - (performance.now() - fresh)))
   fresh = performance.now()
 }
 
@@ -116,14 +117,14 @@ function listen() {
     $('#net').textContent = 'Reconnecting'
     if (feed.readyState == 2) {
       feed = null
-      setTimeout(() => document.body.classList.contains('out') || listen(), 2000)
+      setTimeout(() => out() || listen(), 2000)
     }
   }
 }
 
 async function hoist() {
   const {Line} = await import('./cloth.js')
-  if (line || !document.body.classList.contains('out')) return
+  if (line || !out()) return
   line = new Line($('#air'), beasts)
   if (!line.gl) morph($('#air'), html`${beasts.map(k => pole(k, 'solved'))}`)
 }
@@ -210,13 +211,13 @@ document.addEventListener('click', async e => {
     }, 3200)
   }
   b.armed = null
-  const inside = b.closest('#sheet')
-  const act = inside && sheet.acts[name] || acts[name] || here.page?.acts?.[name]
+  const inSheet = b.closest('#sheet')
+  const act = inSheet && sheet.acts[name] || acts[name] || here.page?.acts?.[name]
   if (!act) return
   const slow = setTimeout(() => b.ariaBusy = true, 120)
   try {
     const r = await act(arg, acts[name] ? b : here.data)
-    if (inside) sheet.draw()
+    if (inSheet) sheet.draw()
     else if (!acts[name] && r !== false) {
       paint()
       if (/end|reset|reload/.test(name)) await refresh()
@@ -230,10 +231,10 @@ document.addEventListener('click', async e => {
 })
 
 document.addEventListener('input', e => {
-  const name = e.target.dataset.in, inside = e.target.closest('#sheet')
-  const f = name && (inside ? sheet.input : here.page?.input)?.[name]
+  const name = e.target.dataset.in, inSheet = e.target.closest('#sheet')
+  const f = name && (inSheet ? sheet.input : here.page?.input)?.[name]
   if (!f || f(e.target.value) === false) return
-  if (inside) sheet.draw()
+  if (inSheet) sheet.draw()
   else paint()
 })
 
@@ -244,7 +245,7 @@ document.addEventListener('submit', e => {
 })
 
 document.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.nodeName) || $('#sheet').open || document.body.classList.contains('out')) return
+  if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.nodeName) || $('#sheet').open || out()) return
   if (e.key == 'n') acts.new()
   else if (e.key == '/') $('[type=search]')?.focus()
   else return
@@ -298,7 +299,7 @@ try {
   store.brand = await api('brand')
   dress()
   go()
-} catch (e) {
+} catch {
   document.body.classList.remove('out')
   morph($('#page'), html`<h1>The platform is not answering</h1><p class="none">Check that it is running, then reload this page.</p>`)
 }
