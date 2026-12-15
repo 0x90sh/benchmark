@@ -66,9 +66,8 @@ env = dict(os.environ)
 if harness == "claude":
     route = "/llm/deepseek" if (model or "").startswith("deepseek") else "/llm/anthropic"
     env.update(ANTHROPIC_BASE_URL=origin + route, ANTHROPIC_API_KEY=token)
-    cmd = [exe, "-p", prompt, "--output-format", "stream-json", "--verbose", "--dangerously-skip-permissions"]
+    cmd = [exe, "-p", "--output-format", "stream-json", "--verbose", "--dangerously-skip-permissions"]
     cmd += ["--model", model] if model else []
-    stdin = subprocess.DEVNULL
 else:
     env.update(OPENAI_BASE_URL=origin + "/llm/openai/v1", OPENAI_API_KEY=token)
     provider = f'{{name="bench",base_url="{origin}/llm/openai/v1",env_key="OPENAI_API_KEY",wire_api="responses"}}'
@@ -76,11 +75,10 @@ else:
     cmd += ["-c", "model_provider=bench", "-c", f"model_providers.bench={provider}"]
     cmd += ["-m", model] if model else []
     cmd += ["-"]
-    stdin = subprocess.PIPE
 
 sys.stdout.reconfigure(errors="replace")
 proc = subprocess.Popen(
-    cmd, env=env, stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    cmd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
     text=True, encoding="utf-8", errors="replace", start_new_session=os.name != "nt",
 )
 if os.name == "nt":
@@ -89,9 +87,11 @@ if os.name == "nt":
     k32.AssignProcessToJobObject.argtypes = k32.TerminateJobObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
     proc.job = k32.CreateJobObjectW(None, None)
     k32.AssignProcessToJobObject(proc.job, int(proc._handle))
-if harness == "codex":
+try:
     proc.stdin.write(prompt)
     proc.stdin.close()
+except OSError:
+    pass
 over = threading.Event()
 threading.Thread(target=watch, args=(base, proc, over), daemon=True).start()
 path = f"transcript-{token}.jsonl"
