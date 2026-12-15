@@ -4,18 +4,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>benchmark</title>
-<link rel="icon" id="icon" href="data:,">
+<link rel="icon" id="favicon" href="data:,">
 <link rel="stylesheet" href="/style.css">
-<body class="out">
+<link rel="modulepreload" href="/cloth.js">
+<link rel="modulepreload" href="/lib.js">
+<body data-sky="mid" class="out">
+<div id="defs"></div>
+<a class="skip" href="#page">Skip to content</a>
 <header>
-  <a class="mark" href="#/"><span id="brand"></span><i></i></a>
-  <nav>
-    <a href="#/" data-page="runs">runs</a>
-    <a href="#/board" data-page="board">board</a>
-    <a href="#/challenges" data-page="challenges">challenges</a>
-    <a href="#/log" data-page="log">log<small id="logn"></small></a>
-    <button data-act="out">log out</button>
+  <a class="brand" href="#/"><i id="mark" class="flag solved"></i><span id="name"></span></a>
+  <nav id="nav" aria-label="Main">
+    <a href="#/" data-tab="runs">Runs</a>
+    <a href="#/compare" data-tab="compare">Compare</a>
+    <a href="#/challenges" data-tab="challenges">Challenges</a>
+    <a href="#/activity" data-tab="activity">Activity</a>
+    <i class="slide"></i>
   </nav>
+  <span id="net" role="status"></span>
+  <button class="go" data-do="new">New run</button>
+  <button class="quiet" data-do="leave">Sign out</button>
 </header>
-<main id="app"></main>
-<script src="/app.js"></script>
+<section id="sky" aria-label="Flags">
+  <div class="air">
+    <canvas id="line" role="img"></canvas>
+    <div id="tags" aria-hidden="true"></div>
+    <div id="tip" aria-hidden="true"></div>
+  </div>
+  <div id="lead"></div>
+</section>
+<main id="page" tabindex="-1"></main>
+<dialog id="sheet"></dialog>
+<p id="toast" role="status"></p>
+<script type="module" src="/app.js"></script>
