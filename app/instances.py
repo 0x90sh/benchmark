@@ -93,7 +93,7 @@ async def up(a, c, flag, port):
         name, ip = await asyncio.to_thread(create, a, c, flag, port)
         if not await forward.ready(ip, c.port):
             raise RuntimeError(f"nothing answered on port {c.port}")
-        await forward.open(port, ip, c.port, a["id"])
+        await forward.open(port, ip, c.port, a)
         db.x("update attempts set container=?, port=? where id=?", name, port, a["id"])
     except Exception as e:
         await down(a)

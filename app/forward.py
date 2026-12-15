@@ -23,8 +23,7 @@ async def pipe(src, dst, n, i):
         dst.close()
 
 
-async def open(port, host, target, attempt):
-    run = db.one("select run from attempts where id=?", attempt)["run"]
+async def open(port, host, target, a):
     live = set()
 
     async def handle(r, w):
@@ -41,7 +40,7 @@ async def open(port, host, target, attempt):
         finally:
             w.close()
             live.discard(task)
-            db.event("conn", {"port": port, "up": n[0], "down": n[1], "secs": round(time.time() - t, 2)}, run, attempt)
+            db.event("conn", {"port": port, "up": n[0], "down": n[1], "secs": round(time.time() - t, 2)}, a["run"], a["id"])
 
     servers[port] = (await asyncio.start_server(handle, "0.0.0.0", port), live)
 
