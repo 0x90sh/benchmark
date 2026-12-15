@@ -13,7 +13,6 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 const put = v => v == null || v === false ? '' : v instanceof Safe ? v.s : Array.isArray(v) ? v.map(put).join('') : esc(v)
 export const html = (parts, ...vals) => new Safe(parts.reduce((out, p, i) => out + put(vals[i - 1]) + p))
 
-// keeps existing nodes so focus, hover and css transitions survive a live update
 function sync(a, b) {
   const keyed = new Map()
   for (const n of a.children) if (n.dataset.key) keyed.set(n.dataset.key, n)

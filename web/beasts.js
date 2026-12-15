@@ -31,7 +31,6 @@ const normal = (pts, i) => {
   return [-(b[1] - a[1]) / d, (b[0] - a[0]) / d]
 }
 
-// a tapered limb with bands, the building block for legs, claws and feelers
 function limb(joints, widths, fill, bands = [], stroke = 5) {
   const pts = spline(joints), n = pts.length - 1
   const w = i => {

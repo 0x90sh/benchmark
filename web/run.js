@@ -11,7 +11,6 @@ const span = d => [d.run.started || d.run.created, d.run.ended || now()]
 const live = d => d.attempts.find(a => a.status == 'running')
 const used = a => a.started == null ? null : (a.ended ?? now()) - a.started
 
-// the run as it stood at the chosen moment
 function then(d, at = ui.at) {
   if (at == null) return d
   return {

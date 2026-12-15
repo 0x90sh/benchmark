@@ -9,7 +9,6 @@ const saltire = 'M0 0H9L30 21L51 0H60V9L39 30L60 51V60H51L30 39L9 60H0V51L21 30L
 const checks = Array.from({length: 8}, (_, i) => box((i % 2 * 2 + 1 - (i >> 1) % 2) * 15, (i >> 1) * 15, 15, 15)).join('')
 const bends = [12, 36, 60, 84, 108].map(c => `M${c} 0h12L0 ${c + 12}v-12z`).join('')
 
-// international code of signals, one drawing per letter on a 60 by 60 field
 const signals = {
   a: [[W, box(0, 0, 30, 60)], [B, 'M30 0H60L46 30L60 60H30z']],
   b: [[R, 'M0 0H60L46 30L60 60H0z']],
@@ -46,7 +45,6 @@ export const symbols = () => `<svg width="0" height="0" aria-hidden="true">${[..
 
 const letters = {reversing: 'rev', reverse: 'rev', binary: 'pwn', exploitation: 'pwn', cryptography: 'crypto'}
 
-// categories without their own beast fly the next free letter of the signal code
 export function letterOf(category) {
   if (!category) return '0'
   const name = category.toLowerCase()

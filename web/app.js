@@ -96,7 +96,6 @@ async function refresh() {
   }
 }
 
-// the server pushes a tick on every change, at most one refresh runs per half second
 function soon() {
   if (due) return
   due = setTimeout(() => {
@@ -122,7 +121,6 @@ function listen() {
   }
 }
 
-// the flags only live on the sign in page
 async function hoist() {
   const {Line} = await import('./cloth.js')
   if (line || !document.body.classList.contains('out')) return

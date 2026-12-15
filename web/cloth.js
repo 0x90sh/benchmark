@@ -3,7 +3,6 @@ import {portrait} from './beasts.js'
 const N = 10, M = 11, ROW = N + 1, P = ROW * (M + 1), STEP = 1 / 60
 const FINE = 3, FN = N * FINE, FM = M * FINE, FROW = FN + 1
 
-// spline weights, so a coarse simulation still draws as a soft surface
 const curve = n => Array.from({length: n * FINE + 1}, (_, a) => {
   const c = Math.min(a / FINE | 0, n - 1), t = a / FINE - c, t2 = t * t, t3 = t2 * t
   const w = [(-t3 + 2 * t2 - t) / 2, (3 * t3 - 5 * t2 + 2) / 2, (-3 * t3 + 4 * t2 + t) / 2, (t3 - t2) / 2]
@@ -215,7 +214,6 @@ class Flag {
   }
 }
 
-// flags on a rope inside the given box, drop() frees everything again
 export class Line {
   constructor(box, names) {
     const el = this.el = document.createElement('canvas'), gl = this.gl = el.getContext('webgl', {alpha: true, antialias: true, premultipliedAlpha: true})
