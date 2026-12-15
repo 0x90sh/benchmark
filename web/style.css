@@ -74,8 +74,9 @@ button:disabled { opacity: .4; pointer-events: none; }
 
 header { position: relative; z-index: 3; display: flex; align-items: center; gap: 12px; height: var(--head); padding: 0 var(--side); }
 .out header { visibility: hidden; }
-.brand { display: flex; align-items: center; gap: 11px; margin-right: 28px; font-size: 21px; font-weight: 600; text-decoration: none; }
-.brand .flag { width: 23px; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: 28px; font-size: 21px; font-weight: 600; text-decoration: none; }
+#mark { height: 34px; transition: transform .25s var(--ease); transform-origin: 50% 100%; }
+.brand:hover #mark { transform: translateY(-3px) rotate(-3deg); }
 nav { position: relative; display: flex; margin-right: auto; }
 nav a { position: relative; z-index: 1; padding: 8px 14px; text-decoration: none; transition: opacity .14s; }
 nav a:not([aria-current]) { opacity: .74; }
@@ -110,8 +111,37 @@ nav .slide { position: absolute; inset: 0 auto 0 0; border-radius: 9px; backgrou
 #left span { position: relative; display: inline-block; text-align: center; }
 #left .gone { position: absolute; inset: 0; }
 
-#enter { display: flex; flex-wrap: wrap; align-items: end; justify-content: center; gap: 10px; width: 100%; padding-bottom: 12vh; }
-#enter h1 { flex-basis: 100%; margin-bottom: 18px; text-align: center; }
+#enter { position: relative; width: min(480px, 100%); margin: 0 auto; padding-bottom: clamp(10px, 7vh, 80px); }
+#enter h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.bench { display: block; width: 100%; overflow: visible; }
+.bench .whole { transform-origin: 50% 96%; animation: land .75s .1s both cubic-bezier(.3, 1.4, .5, 1); }
+.bench .ground { fill: light-dark(rgb(40 60 66 / .2), rgb(0 0 0 / .34)); animation: spread .75s .1s both var(--ease); transform-origin: 50% 96%; }
+.bench .shine { fill: none; stroke: #f6cf95; stroke-width: 5; }
+.bench .grain { fill: none; stroke: #a5672f; stroke-width: 3.2; }
+.bench .blush { fill: #ee7f6b; stroke: none; opacity: .75; }
+.bench .look { transform: translate(var(--x, 0), var(--y, 0)); transition: transform .16s ease-out; }
+.bench .look circle { fill: #3b2213; stroke: none; }
+.bench .look .spark { fill: #fff; }
+.bench .open { animation: blink 5.2s infinite; transform-box: fill-box; transform-origin: center; }
+.bench :is(.shut, .glad, .smile, .frown) { fill: none; stroke-width: 6; }
+.bench :is(.shut, .glad, .frown) { opacity: 0; }
+.bench .carved { fill: #7a4520; stroke: none; font-weight: 600; letter-spacing: .04em; }
+#enter:has(input:not(:placeholder-shown)):not([data-mood]) .open, #enter[data-mood=glad] .open { opacity: 0; }
+#enter:has(input:not(:placeholder-shown)):not([data-mood]) .shut, #enter[data-mood=glad] .glad, #enter[data-mood=sad] .frown { opacity: 1; }
+#enter[data-mood=sad] .smile { opacity: 0; }
+#enter[data-mood=sad] { animation: refuse .5s var(--ease); }
+#enter[data-mood=glad] { animation: hop .42s var(--ease); }
+.plank { transition: opacity .2s; }
+#enter:has(.note:not(:empty)) .plank { opacity: 0; }
+.note { position: absolute; left: 10%; right: 10%; top: calc((100% - clamp(10px, 7vh, 80px)) * .38); translate: 0 -50%; margin: 0; text-align: center; font-size: 17px; line-height: 1.1; font-weight: 600; color: #3b2213; }
+.ask { position: absolute; left: 16%; right: 16%; top: calc((100% - clamp(10px, 7vh, 80px)) * .675); display: flex; gap: 8px; translate: 0 -100%; animation: fade .4s .45s both; }
+.ask .go { min-height: 46px; }
+.ask input:not([type=radio], [type=range]) { min-height: 46px; background: light-dark(#fff, #0b212b); }
+@keyframes land { from { transform: translateY(-70px) scale(.97, 1.04); opacity: 0; } 55% { transform: translateY(0) scale(1.035, .94); opacity: 1; } }
+@keyframes spread { from { transform: scaleX(.4); opacity: 0; } }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.08); } }
+@keyframes refuse { 20%, 60% { transform: rotate(-2deg) translateX(-7px); } 40%, 80% { transform: rotate(2deg) translateX(7px); } }
+@keyframes hop { 45% { transform: translateY(-16px) scale(.99, 1.03); } }
 .out main { display: none; }
 body.out { height: 100dvh; padding: 0; overflow: hidden; }
 html:has(body.out) { scrollbar-gutter: auto; }

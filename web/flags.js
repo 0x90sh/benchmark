@@ -45,8 +45,6 @@ const shapes = letter => draw(letter).map(([c, d]) => `<path fill="${c}" d="${d}
 export const symbols = () => `<svg width="0" height="0" aria-hidden="true">${[...Object.keys(signals), '0'].map(k => `<symbol id="flag-${k}" viewBox="0 0 60 60">${shapes(k)}</symbol>`).join('')}${beasts.map(k => `<symbol id="flag-${k}" viewBox="0 0 60 60">${small(k)}</symbol>`).join('')}</svg>`
 
 const picture = svg => 'data:image/svg+xml,' + encodeURIComponent(svg)
-export const icon = letter => picture(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60">${shapes(letter)}</svg>`)
-
 const letters = {reversing: 'rev', reverse: 'rev', binary: 'pwn', exploitation: 'pwn', cryptography: 'crypto'}
 
 // categories without their own beast fly the next free letter of the signal code
@@ -56,8 +54,6 @@ export function letterOf(category) {
   if (beasts.includes(name)) return name
   return letters[name] ||= [...name, ...Object.keys(signals)].find(k => signals[k] && !Object.values(letters).includes(k)) || '0'
 }
-
-export const spell = word => [...word.toLowerCase()].filter(c => /[a-z0-9]/.test(c)).map(c => signals[c] ? c : '0')
 
 function letterhead(g, s, letter) {
   g.save()

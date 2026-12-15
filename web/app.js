@@ -1,4 +1,6 @@
-import {icon, spell, symbols} from './flags.js'
+import {beasts} from './beasts.js'
+import {bench, logo} from './bench.js'
+import {symbols} from './flags.js'
 import {$, api, Away, calm, copy, html, morph, now, clock, say} from './lib.js'
 import {line, show} from './sky.js'
 import * as sheet from './sheet.js'
@@ -63,7 +65,7 @@ async function go(hash) {
       scrollTo(0, 0)
     }
     if (document.startViewTransition && !calm) {
-      document.startViewTransition(swap)
+      document.startViewTransition(swap).ready.catch(() => {})
       setTimeout(swap, 200)
     } else swap()
     listen()
@@ -137,30 +139,43 @@ function login() {
   if ($('#sheet').open) $('#sheet').close()
   show({
     mute: true,
-    label: store.brand.name,
-    flags: spell(store.brand.name).map((letter, i) => ({id: 'brand' + i, letter, state: 'solved'})),
+    label: 'One banner for each kind of challenge',
+    flags: beasts.map(k => ({id: k, letter: k, state: 'solved'})),
     lead: html`<form id="enter">
       <h1>${store.brand.name}</h1>
-      <label class="field">Password<input type="password" name="password" autocomplete="current-password" required></label>
-      <button class="go">Sign in</button>
+      ${bench(store.brand.name)}
+      <p class="note" role="alert"></p>
+      <div class="ask">
+        <input type="password" name="password" aria-label="Password" placeholder="Password" autocomplete="current-password" required>
+        <button class="go">Sign in</button>
+      </div>
     </form>`,
-  }, {size: 'full', max: 190, rows: innerWidth < 720 ? 3 : 1})
+  }, {size: 'full', max: 230, rows: 2})
+  $('#enter').oninput = e => hush(e.currentTarget)
   $('#enter input').focus()
 }
 
 async function enter(f) {
   const b = $('button', f)
+  hush(f)
   b.ariaBusy = true
   try {
     await api('login', {method: 'POST', body: {password: f.password.value}})
+    f.dataset.mood = 'glad'
     line.gust(1.6)
+    if (!calm) await new Promise(r => setTimeout(r, 420))
     await go()
   } catch (e) {
-    say(e.message, true)
+    $('.note', f).textContent = e.message
+    f.dataset.mood = 'sad'
     f.password.select()
-    if (!calm) f.animate([0, -7, 6, -4, 2, 0].map(x => ({transform: `translateX(${x}px)`})), {duration: 320})
   }
   b.ariaBusy = null
+}
+
+function hush(f) {
+  delete f.dataset.mood
+  $('.note', f).textContent = ''
 }
 
 const acts = {
@@ -263,15 +278,14 @@ addEventListener('hashchange', () => go())
 addEventListener('resize', () => here.page && nav(here.page.tab))
 
 function dress() {
-  const {name, accent} = store.brand, first = spell(name)[0] || 'b'
+  const {name, accent, logo: own} = store.brand, mark = own || 'data:image/svg+xml,' + encodeURIComponent(logo().s)
   const [r, g, b] = [1, 3, 5].map(i => parseInt(accent.slice(i, i + 2), 16) || 0)
   const root = document.documentElement.style
   root.setProperty('--accent', accent)
   root.setProperty('--on-accent', r * .299 + g * .587 + b * .114 > 140 ? '#13252c' : '#fff')
   $('#defs').innerHTML = symbols()
-  $('#mark').innerHTML = `<svg aria-hidden="true"><use href="#flag-${first}"/></svg>`
+  $('#mark').src = $('#favicon').href = mark
   $('#name').textContent = name
-  $('#favicon').href = icon(first)
 }
 
 try {
