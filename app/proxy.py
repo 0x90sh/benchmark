@@ -86,15 +86,15 @@ async def relay(provider: str, path: str, request: Request):
         return JSONResponse({"error": "path not allowed"}, 403)
     body = await request.body()
     try:
-        sent = json.loads(body)
-        model = sent.get("model")
-    except (ValueError, AttributeError):
-        sent, model = None, None
-    if provider == "openai" and isinstance(sent, dict) and sent.get("background") is True:
+        sent = dic(json.loads(body))
+    except ValueError:
+        sent = {}
+    if provider == "openai" and sent.get("background") is True:
         return JSONResponse({"error": "background requests are not allowed"}, 403)
     if not KEYS[provider]:
         return JSONResponse({"error": f"no key for {provider}"}, 503)
     attempt = db.one("select id from attempts where run=? and status='running'", run["id"])
+    model = sent.get("model")
     model = model if isinstance(model, str) else ""
     headers = {k: v for k, v in request.headers.items() if k not in DROP_IN}
     headers["accept-encoding"] = "identity"
@@ -110,41 +110,38 @@ async def relay(provider: str, path: str, request: Request):
             return JSONResponse({"error": "upstream unreachable"}, 502)
         raise
     sse = "text/event-stream" in up.headers.get("content-type", "")
-
-    seen, saved = dict(ZERO), []
-    state = {"first": None, "buf": b""}
+    seen, first, buf, saved = dict(ZERO), None, b"", False
 
     def record():
+        nonlocal saved
         if saved:
             return
-        saved.append(1)
+        saved = True
         if not sse:
-            merge(seen, state["buf"])
+            merge(seen, buf)
         db.x(
             "insert into calls(run, attempt, provider, model, input, output, cache_read, cache_write, reasoning, cost, ms, ttft, status, at) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            run["id"], attempt and attempt["id"], provider, model, seen["input"], seen["output"], seen["cache_read"], seen["cache_write"], seen["reasoning"],
-            price(model, seen), int((time.monotonic() - t0) * 1000), state["first"], up.status_code, db.now(),
+            run["id"], attempt and attempt["id"], provider, model, *seen.values(),
+            price(model, seen), int((time.monotonic() - t0) * 1000), first, up.status_code, db.now(),
         )
-
-    async def close():
-        with anyio.CancelScope(shield=True):
-            await up.aclose()
-            await client.aclose()
 
     async def finish():
         try:
             record()
         finally:
-            await close()
+            with anyio.CancelScope(shield=True):
+                await up.aclose()
+                await client.aclose()
 
     async def stream():
+        nonlocal first, buf
         try:
             async for chunk in up.aiter_raw():
-                if state["first"] is None:
-                    state["first"] = int((time.monotonic() - t0) * 1000)
-                state["buf"] += chunk
+                if first is None:
+                    first = int((time.monotonic() - t0) * 1000)
+                buf += chunk
                 if sse:
-                    *lines, state["buf"] = state["buf"].split(b"\n")
+                    *lines, buf = buf.split(b"\n")
                     for line in lines:
                         if line.startswith(b"data:"):
                             merge(seen, line[5:])
