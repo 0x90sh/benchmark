@@ -1,4 +1,5 @@
 import logging
+import posixpath
 import secrets
 import threading
 import time
@@ -59,28 +60,37 @@ def early(e):
     return started <= 0 or e["timeNano"] / 1e9 < started
 
 
-def shares(cid):
-    h = (inspect(cid) or {}).get("HostConfig") or {}
+def shares(ct):
+    h = ct.get("HostConfig") or {}
     refs = [m[10:] for m in (h.get("PidMode"), h.get("NetworkMode"), h.get("IpcMode")) if (m or "").startswith("container:")]
     refs += [v.split(":")[0] for v in h.get("VolumesFrom") or []]
     cts = [inspect(r) for r in refs]
     return next((c["Name"].lstrip("/") for c in cts if c and "bench" in (c["Config"]["Labels"] or {})), None)
 
 
+def reaches(ct, path):
+    binds = [m["Source"] for m in ct.get("Mounts") or [] if m["Type"] == "bind" and m["Source"].startswith("/")]
+    return any(posixpath.commonpath([b, path]) in (b, path) for b in binds)
+
+
 def events():
     while True:
         try:
             me = instances.client.containers.get(instances.SELF)
-            vol = next((m.get("Name") for m in me.attrs["Mounts"] if m["Destination"] == "/data" and m["Type"] == "volume"), None)
+            data = next((m for m in me.attrs["Mounts"] if m["Destination"] == "/data" and m["Type"] == "volume"), {})
+            vol, path = data.get("Name"), data.get("Source")
             for e in instances.client.events(decode=True, filters={"type": ["container", "volume"], "event": ACTIONS}):
                 action, cid, attrs = e.get("Action", "").split(":")[0].strip(), e["Actor"]["ID"], e["Actor"].get("Attributes") or {}
                 if e["Type"] == "volume":
                     if action == "mount" and cid == vol and attrs.get("container") != me.id:
                         tamper({"source": "docker", "action": "mount", "volume": vol, "container": attrs.get("container", "")[:12]})
                 elif action == "create":
-                    ref = shares(cid)
+                    ct = inspect(cid) or {}
+                    ref = shares(ct)
                     if ref:
                         tamper({"source": "docker", "action": "create", "container": attrs.get("name"), "target": ref})
+                    elif path and reaches(ct, path):
+                        tamper({"source": "docker", "action": "mount", "volume": vol, "container": attrs.get("name")})
                 elif "bench" in attrs and not (action == "extract-to-dir" and early(e)):
                     tamper({"source": "docker", "action": action, "container": attrs.get("name")})
         except Exception:
