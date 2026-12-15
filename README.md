@@ -49,7 +49,7 @@ curl -O http://localhost:8000/runner.py
 python runner.py <run url> claude|codex [model]
 ```
 
-Or paste the first message from the panel into any agent and set its model base URL to `<BENCH_URL>/llm/anthropic`, `/llm/openai` or `/llm/deepseek`, with the run token as the key.
+Or paste the first message from the panel into any agent and set its model base URL to `<BENCH_URL>/llm/anthropic`, `/llm/openai/v1` or `/llm/deepseek`, with the run token as the key.
 
 Real model keys go in `.env` (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`) and prices go in `prices.yml`.
 
