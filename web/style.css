@@ -83,9 +83,8 @@ body:not(.out) #door { display: none; }
 #air { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 18px; min-height: 0; }
 #air canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
 #air .flag { width: 60px; }
-.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px 48px; }
+.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px 48px; margin-bottom: 36px; }
 #lead { padding: 8px var(--side) 30px; }
-.top { margin-bottom: 36px; }
 .say { flex: 1 1 420px; }
 .say p { margin-top: 8px; max-width: 64ch; color: light-dark(#31474f, #b5cacf); overflow-wrap: anywhere; }
 .say .go { margin-top: 22px; }
@@ -96,7 +95,6 @@ body:not(.out) #door { display: none; }
 .legend li { display: flex; align-items: center; gap: 7px; }
 .left { display: flex; flex-direction: column; align-items: flex-end; }
 .left small { color: light-dark(#31474f, #b5cacf); }
-.digits { font-variant-numeric: tabular-nums; }
 #left { display: inline-flex; font-size: clamp(54px, 8vw, 92px); font-weight: 600; font-stretch: 80%; line-height: .95; }
 #left span { position: relative; display: inline-block; text-align: center; }
 #left .gone { position: absolute; inset: 0; }

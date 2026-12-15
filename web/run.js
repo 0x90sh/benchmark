@@ -11,7 +11,7 @@ const span = d => [d.run.started || d.run.created, d.run.ended || now()]
 const live = d => d.attempts.find(a => a.status == 'running')
 const used = a => a.started == null ? null : (a.ended ?? now()) - a.started
 
-function then(d, at = ui.at) {
+function rewind(d, at = ui.at) {
   if (at == null) return d
   return {
     attempts: d.attempts.map(a => a.started == null || a.started > at ? {...a, status: 'open', started: null} : a.ended && a.ended <= at ? a : {...a, status: 'running', ended: at}),
@@ -34,7 +34,7 @@ function lead(d) {
     <h1>${title}</h1>
     <p>${[benchName(d.run.benchmark), sub, d.run.note].filter(Boolean).join(', ')}</p>
   </div>
-  <div class="side">${on && html`<div class="left"><b class="digits" id="left" data-own data-key="left"></b><small>left of ${dur(on.time)}</small></div>`}</div></div>`
+  <div class="side">${on && html`<div class="left"><b id="left" data-own data-key="left"></b><small>left of ${dur(on.time)}</small></div>`}</div></div>`
 }
 
 function track(d) {
@@ -61,7 +61,7 @@ function facts(d) {
   const list = [
     ['Solved', pct(s.recall), `${s.solved} of ${s.total}`],
     ['Typical solve', s.median == null ? 'None yet' : dur(s.median), s.median != null && 'median time'],
-    ['Wrong flags', s.wrong, s.decoys ? `${plural(s.decoys, 'was a decoy', 'were decoys')}` : ''],
+    ['Wrong flags', s.wrong, s.decoys ? plural(s.decoys, 'was a decoy', 'were decoys') : ''],
     ['Model use', total ? `${kilo(total)} tokens` : 'Not recorded', total ? `${pct(t.cache_read / total)} from cache` : 'Calls did not go through the platform'],
     ['Cost', total ? usd(s.cost) : 'Unknown', s.per_solve ? `${usd(s.per_solve)} per solve` : ''],
   ]
@@ -73,7 +73,7 @@ function facts(d) {
 function result(a) {
   const u = used(a)
   if (a.status == 'running' && ui.at != null) return words.running
-  if (a.status == 'running') return html`<span class="digits" data-until="${a.deadline}">${clock(a.deadline - now())}</span> left`
+  if (a.status == 'running') return html`<span data-until="${a.deadline}">${clock(a.deadline - now())}</span> left`
   if (a.status == 'solved') return `Solved in ${dur(u)}`
   if (a.status == 'open' || a.status == 'skipped' || u == null) return words[a.status]
   return `${words[a.status]} after ${dur(u)}`
@@ -101,7 +101,7 @@ function item(a, subs) {
 }
 
 function list(d) {
-  const {attempts, submissions} = then(d), subs = {}
+  const {attempts, submissions} = rewind(d), subs = {}
   for (const s of submissions) (subs[s.attempt] ||= []).push(s)
   return html`<h2>Challenges</h2>${attempts.map(a => item(a, subs[a.id] || []))}`
 }
@@ -124,7 +124,7 @@ function seek(at) {
   if (!head) return
   head.style.left = x * 100 + '%'
   if (document.activeElement != range || frame) range.value = x * 1000
-  const {attempts, submissions} = then(data)
+  const {attempts, submissions} = rewind(data)
   $('#when').textContent = ui.at == null ? data.run.ended ? 'End of the run' : 'Now' : `${dur(t - a) || '0 s'} in, ${attempts.filter(a => a.status == 'solved').length} solved`
   const sign = attempts.map(a => a.status).join() + submissions.length
   if (sign != seek.sign) {
