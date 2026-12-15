@@ -160,6 +160,7 @@ export default {
   title: d => d.run.agent,
   async load(id) {
     const [d] = await Promise.all([api('runs/' + id), store.state || state()])
+    for (const a of d.attempts) store.names[a.challenge] = a.name
     return d
   },
   enter(id) {

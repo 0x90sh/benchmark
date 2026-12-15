@@ -1,6 +1,6 @@
 import {api} from './lib.js'
 
-export const store = {brand: {}, state: null, info: {}}
+export const store = {brand: {}, state: null, info: {}, names: {}}
 
 export function learn(st) {
   store.state = st
@@ -9,7 +9,7 @@ export function learn(st) {
 }
 
 export const state = async () => learn(await api('state'))
-export const nameOf = id => store.info[id]?.name || id
+export const nameOf = id => store.names[id] || store.info[id]?.name || id
 export const benchOf = id => store.state?.benchmarks.find(b => b.id == id)
 export const benchName = id => benchOf(id)?.name || id
 
