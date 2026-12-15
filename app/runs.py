@@ -213,6 +213,8 @@ async def submit(run, cid, value):
             record(run, a, value)
         return {"result": "rejected", "attempts_left": a["max_attempts"] - wrong_count(a), "status": "timeout"}
     if a["status"] != "running":
+        if watch.honey(value):
+            record(run, a, value)
         hint = f"start it first with POST {base(run)}/challenges/{cid}/start" if a["status"] == "open" else f"it is already finished with status {a['status']}"
         raise Problem(409, f"{cid} is not running, {hint}")
     if not value.strip():
