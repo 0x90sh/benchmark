@@ -116,7 +116,7 @@ def prompt(run=Depends(live)):
 
 
 @router.post("/transcript")
-async def transcript(request: Request, run=Depends(live)):
+async def transcript(request: Request, run=Depends(known)):
     if int(request.headers.get("content-length") or 0) > MAX_TRANSCRIPT:
         raise runs.Problem(413, "the transcript is too large")
     body = await request.body()
