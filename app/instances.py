@@ -81,7 +81,7 @@ def create(a, c, flag, port):
     ipam = IPAMConfig(pool_configs=[IPAMPool(subnet=f"10.89.{slot // 16}.{slot % 16 * 16}/28")])
     net = client.networks.create(name, internal=True, labels=labels, ipam=ipam)
     ct = client.containers.create(
-        image(c), name=name, network=name, labels=labels, healthcheck={"test": ["NONE"]},
+        image(c), name=name, network=name, labels=labels | {"bench.port": str(c.port)}, healthcheck={"test": ["NONE"]},
         mem_limit="512m", nano_cpus=10**9, pids_limit=256, security_opt=["no-new-privileges"],
     )
     if flag:
@@ -107,13 +107,37 @@ async def up(a, c, flag, port):
         raise RuntimeError(str(e)) from e
 
 
-def remove(*labels):
+def rejoin(a):
+    ct = client.containers.get(a["container"])
+    if ct.status != "running":
+        raise RuntimeError(f"{a['container']} is {ct.status}")
+    quiet(client.networks.get(a["container"]).connect, SELF)
+    return ct.attrs["NetworkSettings"]["Networks"][a["container"]]["IPAddress"], int(ct.labels["bench.port"])
+
+
+async def adopt(a):
+    if not forward.claim(a["port"]):
+        return False
+    try:
+        ip, port = await asyncio.to_thread(rejoin, a)
+        if await forward.ready(ip, port, 10):
+            await forward.open(a["port"], ip, port, a)
+            return True
+    except Exception:
+        pass
+    forward.give(a["port"])
+    return False
+
+
+def remove(*labels, keep=()):
     f = {"label": ["bench=instance", *labels]}
     for ct in client.containers.list(all=True, filters=f):
-        quiet(ct.remove, force=True)
+        if ct.labels.get("bench.attempt") not in keep:
+            quiet(ct.remove, force=True)
     for net in client.networks.list(filters=f):
-        quiet(net.disconnect, SELF, force=True)
-        quiet(net.remove)
+        if net.attrs["Labels"].get("bench.attempt") not in keep:
+            quiet(net.disconnect, SELF, force=True)
+            quiet(net.remove)
 
 
 async def down(a):

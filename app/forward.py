@@ -54,6 +54,12 @@ async def close(port):
     await asyncio.gather(*live, return_exceptions=True)
 
 
+def claim(port):
+    if port in free:
+        free.remove(port)
+        return True
+
+
 def give(port):
     if port not in free:
         free.append(port)
