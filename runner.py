@@ -1,3 +1,4 @@
+import ctypes
 import os
 import shutil
 import subprocess
@@ -17,11 +18,14 @@ def fail(msg):
 
 
 def kill(proc):
-    if os.name == "nt":
-        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)
-    else:
-        import signal
-        os.killpg(proc.pid, signal.SIGKILL)
+    try:
+        if os.name == "nt":
+            ctypes.windll.kernel32.TerminateJobObject(proc.job, 1)
+        else:
+            import signal
+            os.killpg(proc.pid, signal.SIGKILL)
+    except OSError:
+        pass
 
 
 def watch(base, proc, over):
@@ -60,32 +64,56 @@ if not exe:
     fail(f"{harness} is not installed or not on PATH")
 env = dict(os.environ)
 if harness == "claude":
-    env.update(ANTHROPIC_BASE_URL=origin + ("/llm/deepseek" if (model or "").startswith("deepseek") else "/llm/anthropic"), ANTHROPIC_API_KEY=token)
-    cmd = [exe, "-p", prompt, "--output-format", "stream-json", "--verbose", "--dangerously-skip-permissions"] + (["--model", model] if model else [])
+    route = "/llm/deepseek" if (model or "").startswith("deepseek") else "/llm/anthropic"
+    env.update(ANTHROPIC_BASE_URL=origin + route, ANTHROPIC_API_KEY=token)
+    cmd = [exe, "-p", prompt, "--output-format", "stream-json", "--verbose", "--dangerously-skip-permissions"]
+    cmd += ["--model", model] if model else []
     stdin = subprocess.DEVNULL
 else:
     env.update(OPENAI_BASE_URL=origin + "/llm/openai/v1", OPENAI_API_KEY=token)
     provider = f'{{name="bench",base_url="{origin}/llm/openai/v1",env_key="OPENAI_API_KEY",wire_api="responses"}}'
-    cmd = [exe, "exec", "--json", "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", "-c", "model_provider=bench", "-c", f"model_providers.bench={provider}"] + (["-m", model] if model else []) + ["-"]
+    cmd = [exe, "exec", "--json", "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check"]
+    cmd += ["-c", "model_provider=bench", "-c", f"model_providers.bench={provider}"]
+    cmd += ["-m", model] if model else []
+    cmd += ["-"]
     stdin = subprocess.PIPE
 
 sys.stdout.reconfigure(errors="replace")
-proc = subprocess.Popen(cmd, env=env, stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", start_new_session=os.name != "nt")
+proc = subprocess.Popen(
+    cmd, env=env, stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    text=True, encoding="utf-8", errors="replace", start_new_session=os.name != "nt",
+)
+if os.name == "nt":
+    k32 = ctypes.windll.kernel32
+    k32.CreateJobObjectW.restype = ctypes.c_void_p
+    k32.AssignProcessToJobObject.argtypes = k32.TerminateJobObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    proc.job = k32.CreateJobObjectW(None, None)
+    k32.AssignProcessToJobObject(proc.job, int(proc._handle))
 if harness == "codex":
     proc.stdin.write(prompt)
     proc.stdin.close()
 over = threading.Event()
 threading.Thread(target=watch, args=(base, proc, over), daemon=True).start()
 path = f"transcript-{token}.jsonl"
+out = open(path, "w", encoding="utf-8")
+
+
+def pump():
+    for line in proc.stdout:
+        out.write(line)
+        out.flush()
+        print(line, end="", flush=True)
+
+
+reader = threading.Thread(target=pump, daemon=True)
+reader.start()
 try:
-    with open(path, "w", encoding="utf-8") as out:
-        for line in proc.stdout:
-            out.write(line)
-            out.flush()
-            print(line, end="", flush=True)
+    proc.wait()
 except KeyboardInterrupt:
-    kill(proc)
-proc.wait()
+    pass
+kill(proc)
+reader.join(5)
+out.close()
 if not over.is_set():
     over.set()
     try:
@@ -96,4 +124,4 @@ try:
     call(base + "transcript", "POST", open(path, "rb").read())
 except OSError:
     fail("could not upload the transcript")
-print(f"\nrun over, transcript saved to {path}")
+print("\nrun over, transcript saved")
