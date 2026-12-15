@@ -11,6 +11,7 @@ from . import admin, agent, catalog, instances, runs
 async def lifespan(app):
     admin.setup()
     catalog.load()
+    await asyncio.to_thread(instances.reconcile)
     instances.build_all()
     task = asyncio.create_task(runs.loop())
     yield

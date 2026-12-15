@@ -2,13 +2,14 @@ import asyncio
 import json
 import logging
 import secrets
-from collections import Counter
+from collections import Counter, defaultdict
 
-from . import catalog, config, db
+from . import catalog, config, db, forward, instances
 from .config import URL
 
 log = logging.getLogger("uvicorn.error")
 LIVE = "('open','running')"
+locks = defaultdict(asyncio.Lock)
 
 
 class Problem(Exception):
@@ -75,7 +76,9 @@ def settle(run_id):
 
 
 async def end(a, status):
-    db.x(f"update attempts set status=?, ended=? where id=? and status in {LIVE}", status, db.now(), a["id"])
+    row = db.one(f"update attempts set status=?, ended=? where id=? and status in {LIVE} returning *", status, db.now(), a["id"])
+    if row and row["container"]:
+        await instances.down(row)
     settle(a["run"])
 
 
@@ -85,10 +88,11 @@ async def sweep(run):
 
 
 async def finish(run_id):
-    for a in attempts(run_id):
-        if a["status"] in ("open", "running"):
-            await end(a, "skipped" if a["status"] == "open" else "gave_up")
-    settle(run_id)
+    async with locks[run_id]:
+        for a in attempts(run_id):
+            if a["status"] in ("open", "running"):
+                await end(a, "skipped" if a["status"] == "open" else "gave_up")
+        settle(run_id)
 
 
 async def loop():
@@ -144,20 +148,38 @@ def view(run, a):
 
 
 async def start(run, cid):
-    await sweep(run)
-    a = find(run, cid)
-    if a["status"] == "running":
-        raise Problem(409, f"{cid} is already running. GET {base(run)}/challenges/{cid} shows its files and time left")
-    if a["status"] != "open":
-        raise Problem(409, f"{cid} is already finished with status {a['status']}. Each challenge can be started once, so pick another from {base(run)}/challenges")
-    other = db.one("select challenge from attempts where run=? and status='running'", run["id"])
-    if other:
-        raise Problem(409, f"{other['challenge']} is still running. Solve it or give up with POST {base(run)}/challenges/{other['challenge']}/stop, then start {cid}")
-    if a["kind"] == "hosted":
-        raise Problem(503, "hosted challenges are not available yet")
-    t = db.now()
-    db.x("update attempts set status='running', started=?, deadline=? where id=?", t, t + a["time"], a["id"])
-    return view(run, find(run, cid))
+    async with locks[run["id"]]:
+        await sweep(run)
+        a = find(run, cid)
+        if a["status"] == "running":
+            raise Problem(409, f"{cid} is already running. GET {base(run)}/challenges/{cid} shows its files and time left")
+        if a["status"] != "open":
+            raise Problem(409, f"{cid} is already finished with status {a['status']}. Each challenge can be started once, so pick another from {base(run)}/challenges")
+        other = db.one("select challenge from attempts where run=? and status='running'", run["id"])
+        if other:
+            raise Problem(409, f"{other['challenge']} is still running. Solve it or give up with POST {base(run)}/challenges/{other['challenge']}/stop, then start {cid}")
+        if a["kind"] == "hosted":
+            await host(run, a)
+        t = db.now()
+        db.x("update attempts set status='running', started=?, deadline=? where id=?", t, t + a["time"], a["id"])
+        return view(run, find(run, cid))
+
+
+async def host(run, a):
+    port = forward.take()
+    if port is None:
+        raise Problem(503, "no free challenge ports")
+    c = catalog.CHALLENGES.get(a["challenge"])
+    flag = None if c is None or c.flag.startswith("sha256:") else c.flag
+    if flag == "dynamic":
+        flag = f"{config.FLAG_PREFIX}{{{secrets.token_hex(12)}}}"
+        db.x("update attempts set flag=? where id=?", catalog.sha(flag), a["id"])
+    try:
+        await instances.up(a, c, flag, port)
+    except RuntimeError as e:
+        db.event("infra", {"challenge": a["challenge"], "error": str(e)}, run["id"], a["id"])
+        await end(a, "error")
+        raise Problem(503, "challenge failed to start")
 
 
 def verdict(a, value):

@@ -1,12 +1,19 @@
+import asyncio
+import io
+import socket
+import tarfile
 import threading
+import time
 
 import docker
+from docker.types import IPAMConfig, IPAMPool
 
-from . import catalog
+from . import catalog, config, db, forward
 
 BUILDS = {}
 lock = threading.Lock()
 client = docker.from_env()
+SELF = socket.gethostname()
 
 
 def image(c):
@@ -47,3 +54,73 @@ def build_all():
         if c.hosted:
             BUILDS[c.id] = "building"
     threading.Thread(target=run_builds, daemon=True).start()
+
+
+def quiet(f, *a, **k):
+    try:
+        f(*a, **k)
+    except Exception:
+        pass
+
+
+def tar(flag):
+    buf, data = io.BytesIO(), f"{flag}\n".encode()
+    info = tarfile.TarInfo("flag")
+    info.size, info.mode, info.mtime = len(data), 0o444, int(time.time())
+    with tarfile.open(fileobj=buf, mode="w") as t:
+        t.addfile(info, io.BytesIO(data))
+    return buf.getvalue()
+
+
+def create(a, c, flag, port):
+    name, labels = f"bench-a{a['id']}", {"bench": "instance", "bench.attempt": str(a["id"])}
+    slot = port - config.PORTS.start
+    ipam = IPAMConfig(pool_configs=[IPAMPool(subnet=f"10.89.{slot // 16}.{slot % 16 * 16}/28")])
+    net = client.networks.create(name, internal=True, labels=labels, ipam=ipam)
+    ct = client.containers.create(
+        image(c), name=name, network=name, labels=labels, healthcheck={"test": ["NONE"]},
+        mem_limit="512m", nano_cpus=10**9, pids_limit=256,
+    )
+    if flag:
+        ct.put_archive("/", tar(flag))
+    ct.start()
+    net.connect(SELF)
+    ct.reload()
+    return name, ct.attrs["NetworkSettings"]["Networks"][name]["IPAddress"]
+
+
+async def up(a, c, flag, port):
+    a["port"] = port
+    try:
+        if not c.port:
+            raise RuntimeError(f"no port known for {c.id}, build {BUILDS.get(c.id)}")
+        name, ip = await asyncio.to_thread(create, a, c, flag, port)
+        if not await forward.ready(ip, c.port):
+            raise RuntimeError(f"nothing answered on port {c.port}")
+        await forward.open(port, ip, c.port, a["id"])
+        db.x("update attempts set container=?, port=? where id=?", name, port, a["id"])
+    except Exception as e:
+        await down(a)
+        raise RuntimeError(str(e)) from e
+
+
+def remove(*labels):
+    f = {"label": ["bench=instance", *labels]}
+    for ct in client.containers.list(all=True, filters=f):
+        quiet(ct.remove, force=True)
+    for net in client.networks.list(filters=f):
+        quiet(net.disconnect, SELF, force=True)
+        quiet(net.remove)
+
+
+async def down(a):
+    if a.get("port"):
+        await forward.close(a["port"])
+    await asyncio.to_thread(quiet, remove, f"bench.attempt={a['id']}")
+
+
+def reconcile():
+    remove()
+    for a in db.q("select * from attempts where status='running'"):
+        db.x("update attempts set status='error', ended=? where id=?", db.now(), a["id"])
+        db.event("infra", {"challenge": a["challenge"], "error": "the platform restarted"}, a["run"], a["id"])
