@@ -13,10 +13,11 @@ from . import db, runs
 from .config import KEYS, PRICES
 
 router = APIRouter()
+MESSAGES = {"v1/messages", "v1/messages/count_tokens", "v1/models"}
 UPSTREAM = {
-    "anthropic": ("https://api.anthropic.com", "x-api-key"),
-    "openai": ("https://api.openai.com", "authorization"),
-    "deepseek": ("https://api.deepseek.com/anthropic", "x-api-key"),
+    "anthropic": ("https://api.anthropic.com", "x-api-key", MESSAGES),
+    "openai": ("https://api.openai.com", "authorization", {"v1/responses", "v1/chat/completions", "v1/models"}),
+    "deepseek": ("https://api.deepseek.com/anthropic", "x-api-key", MESSAGES),
 }
 HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade"}
 DROP_IN = HOP | {"host", "content-length", "accept-encoding", "x-api-key", "authorization"}
@@ -80,6 +81,9 @@ async def relay(provider: str, path: str, request: Request):
         return JSONResponse({"error": "run is over"}, 403)
     if provider not in UPSTREAM:
         return JSONResponse({"error": f"unknown provider {provider}"}, 404)
+    base, auth, paths = UPSTREAM[provider]
+    if ".." in path or path not in paths:
+        return JSONResponse({"error": "path not allowed"}, 403)
     if not KEYS[provider]:
         return JSONResponse({"error": f"no key for {provider}"}, 503)
     attempt = db.one("select id from attempts where run=? and status='running'", run["id"])
@@ -89,7 +93,6 @@ async def relay(provider: str, path: str, request: Request):
     except (ValueError, AttributeError):
         model = None
     model = model if isinstance(model, str) else ""
-    base, auth = UPSTREAM[provider]
     headers = {k: v for k, v in request.headers.items() if k not in DROP_IN}
     headers["accept-encoding"] = "identity"
     headers[auth] = f"Bearer {KEYS[provider]}" if auth == "authorization" else KEYS[provider]
