@@ -12,7 +12,7 @@ from starlette.background import BackgroundTask
 from . import db, runs
 from .config import KEYS, PRICES
 
-router = APIRouter()
+router = APIRouter(max_body_size=32 << 20)
 MESSAGES = {"v1/messages": "POST", "v1/messages/count_tokens": "POST", "v1/models": "GET"}
 UPSTREAM = {
     "anthropic": ("https://api.anthropic.com", "x-api-key", MESSAGES),

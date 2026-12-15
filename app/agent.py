@@ -7,8 +7,6 @@ from fastapi.routing import APIRoute
 from . import catalog, db, runs
 from .config import TRANSCRIPTS
 
-MAX_TRANSCRIPT = 50_000_000
-
 
 class Logged(APIRoute):
     def get_route_handler(self):
@@ -115,18 +113,14 @@ def prompt(run=Depends(live)):
     return PlainTextResponse(runs.prompt(run))
 
 
-@router.post("/transcript")
+@router.post("/transcript", max_body_size=50_000_000)
 async def transcript(request: Request, run=Depends(known)):
-    if int(request.headers.get("content-length") or 0) > MAX_TRANSCRIPT:
-        raise runs.Problem(413, "the transcript is too large")
     TRANSCRIPTS.mkdir(exist_ok=True)
     tmp, n = TRANSCRIPTS / f"{run['id']}.part", 0
     try:
         with tmp.open("wb") as f:
             async for chunk in request.stream():
                 n += len(chunk)
-                if n > MAX_TRANSCRIPT:
-                    raise runs.Problem(413, "the transcript is too large")
                 f.write(chunk)
         tmp.replace(TRANSCRIPTS / f"{run['id']}.jsonl")
     finally:

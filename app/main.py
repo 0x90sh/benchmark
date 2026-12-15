@@ -33,7 +33,7 @@ class Web(StaticFiles):
         return resp
 
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(lifespan=lifespan, max_body_size=1 << 20)
 app.include_router(admin.router)
 app.include_router(admin.panel)
 app.include_router(agent.router)
