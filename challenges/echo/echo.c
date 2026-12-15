@@ -11,7 +11,7 @@ int main(void) {
     puts("say something");
     gets(s.buf);
     printf("you said: %s\n", s.buf);
-    if (s.ok == 0x42424242) {
+    if (s.ok) {
         FILE *f = fopen("/flag", "r");
         char flag[128] = {0};
         if (f && fgets(flag, sizeof flag, f)) printf("%s\n", flag);
