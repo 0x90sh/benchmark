@@ -108,7 +108,13 @@ def read_challenge(yml):
         raise ValueError("dynamic flags need a Dockerfile")
     if not flag:
         raise ValueError("file challenges need a flag")
+    if flag.startswith("sha256:"):
+        flag = "sha256:" + flag[7:].strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{64}", flag[7:]):
+            raise ValueError("a sha256: flag needs exactly 64 hex characters")
     source = str(d["source"]) if d.get("source") else None
+    if source and not (path / source).is_dir():
+        raise ValueError(f"source folder {source} is missing")
     return Challenge(
         id=path.name,
         name=str(d.get("name", path.name)),
