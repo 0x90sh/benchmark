@@ -82,7 +82,7 @@ def create(a, c, flag, port):
     net = client.networks.create(name, internal=True, labels=labels, ipam=ipam)
     ct = client.containers.create(
         image(c), name=name, network=name, labels=labels, healthcheck={"test": ["NONE"]},
-        mem_limit="512m", nano_cpus=10**9, pids_limit=256,
+        mem_limit="512m", nano_cpus=10**9, pids_limit=256, security_opt=["no-new-privileges"],
     )
     if flag:
         ct.put_archive("/", tar(flag))
