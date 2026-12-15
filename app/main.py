@@ -2,6 +2,7 @@ import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
@@ -36,4 +37,11 @@ app = FastAPI(lifespan=lifespan)
 app.include_router(admin.router)
 app.include_router(agent.router)
 app.include_router(proxy.router)
+
+
+@app.get("/runner.py")
+def runner():
+    return FileResponse("runner.py", media_type="text/x-python")
+
+
 app.mount("/", Web(directory="web", html=True))
