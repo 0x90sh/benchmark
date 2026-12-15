@@ -7,6 +7,7 @@ from .config import DATA
 
 DATA.mkdir(parents=True, exist_ok=True)
 lock = threading.Lock()
+version = 0
 con = sqlite3.connect(DATA / "bench.db", check_same_thread=False, isolation_level=None)
 con.row_factory = lambda cur, row: {c[0]: v for c, v in zip(cur.description, row)}
 con.execute("pragma journal_mode=wal")
@@ -27,7 +28,9 @@ def now():
 
 
 def q(sql, *a):
+    global version
     with lock:
+        version += not sql.startswith("select")
         return con.execute(sql, a).fetchall()
 
 
@@ -37,7 +40,9 @@ def one(sql, *a):
 
 
 def x(sql, *a):
+    global version
     with lock:
+        version += 1
         return con.execute(sql, a).lastrowid
 
 

@@ -6,7 +6,7 @@ import os
 import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 
 from . import catalog, db, instances, runs, stats
 from .config import BRAND, DATA, URL
@@ -84,6 +84,8 @@ def state():
                 "id": c.id,
                 "name": c.name,
                 "category": c.category,
+                "description": c.description,
+                "source": bool(c.source),
                 "kind": "hosted" if c.hosted else "file",
                 "build": instances.BUILDS.get(c.id),
                 "time": c.time,
@@ -138,6 +140,7 @@ def run_detail(run_id: int):
     return {
         "run": run,
         "url": f"{runs.base(run)}/",
+        "prompt": runs.prompt(run),
         "stats": stats.run(run_id),
         "attempts": [a | used.get(a["id"], {}) for a in runs.attempts(run_id)],
         "submissions": db.q("select s.* from submissions s join attempts a on a.id=s.attempt where a.run=? order by s.id", run_id),
@@ -157,6 +160,23 @@ def board(benchmark: str):
 def log_events():
     events = db.q("select * from (select * from events where run is null order by id desc limit 200) order by id")
     return {"events": events, "tamper": db.one("select count(*) n from events where run is null and kind='tamper'")["n"]}
+
+
+@router.get("/live", dependencies=[Depends(authed)])
+async def live():
+    async def feed():
+        seen, idle = None, 0
+        while True:
+            idle += 1
+            if db.version != seen:
+                seen, idle = db.version, 0
+                yield f"data: {seen}\n\n"
+            elif idle > 60:
+                idle = 0
+                yield ": still here\n\n"
+            await asyncio.sleep(.25)
+
+    return StreamingResponse(feed(), media_type="text/event-stream", headers={"cache-control": "no-cache", "x-accel-buffering": "no"})
 
 
 @router.get("/export", dependencies=[Depends(authed)])

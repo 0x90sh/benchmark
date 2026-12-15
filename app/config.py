@@ -6,7 +6,7 @@ URL = os.getenv("BENCH_URL", "http://localhost:8000").rstrip("/")
 CHALLENGE_HOST = os.getenv("CHALLENGE_HOST") or urlparse(URL).hostname
 lo, hi = os.getenv("PORTS", "30000-30099").split("-")
 PORTS = range(int(lo), int(hi) + 1)
-BRAND = {"name": os.getenv("BRAND_NAME", "benchmark"), "accent": os.getenv("BRAND_ACCENT", "#ff4a1c")}
+BRAND = {"name": os.getenv("BRAND_NAME", "benchmark"), "accent": os.getenv("BRAND_ACCENT", "#ffc61a")}
 FLAG_PREFIX = os.getenv("FLAG_PREFIX", "FLAG")
 KEYS = {
     "anthropic": os.getenv("ANTHROPIC_API_KEY", ""),
