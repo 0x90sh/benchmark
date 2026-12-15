@@ -3,7 +3,7 @@ import hashlib
 import re
 import secrets
 import zipfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
@@ -17,6 +17,10 @@ ERRORS = []
 
 def sha(s):
     return hashlib.sha256(s.strip().encode()).hexdigest()
+
+
+def opt(d, key, cast=int):
+    return cast(d[key]) if d.get(key) else None
 
 
 def duration(v):
@@ -45,7 +49,8 @@ class Challenge:
     digest: str | None
 
     def files(self):
-        names = sorted(p.relative_to(self.path / "files").as_posix() for p in (self.path / "files").rglob("*") if p.is_file())
+        root = self.path / "files"
+        names = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
         return names + ["source.zip"] if self.source else names
 
     def file(self, name):
@@ -81,9 +86,9 @@ class Challenge:
 class Benchmark:
     id: str
     name: str
-    ids: list[str] = field(default_factory=list)
-    time: int | None = None
-    attempts: int | None = None
+    ids: list[str]
+    time: int | None
+    attempts: int | None
 
 
 def folder_digest(path):
@@ -112,7 +117,7 @@ def read_challenge(yml):
         flag = "sha256:" + flag[7:].strip().lower()
         if not re.fullmatch(r"[0-9a-f]{64}", flag[7:]):
             raise ValueError("a sha256: flag needs exactly 64 hex characters")
-    source = str(d["source"]) if d.get("source") else None
+    source = opt(d, "source", str)
     if source and not (path / source).is_dir():
         raise ValueError(f"source folder {source} is missing")
     return Challenge(
@@ -122,9 +127,9 @@ def read_challenge(yml):
         description=str(d.get("description", "")).strip(),
         flag=flag,
         hosted=hosted,
-        port=int(d["port"]) if d.get("port") else None,
-        time=duration(d["time"]) if d.get("time") else None,
-        attempts=int(d["attempts"]) if d.get("attempts") else None,
+        port=opt(d, "port"),
+        time=opt(d, "time", duration),
+        attempts=opt(d, "attempts"),
         source=source,
         decoys=[str(x) for x in d.get("decoys") or []],
         path=path,
@@ -139,7 +144,7 @@ def read_benchmark(yml):
         c.id for c in CHALLENGES.values()
         if (not globs or any(fnmatch.fnmatch(c.id, g) for g in globs)) and (not cats or c.category in cats)
     ]
-    return Benchmark(yml.stem, str(d.get("name", yml.stem)), ids, duration(d["time"]) if d.get("time") else None, int(d["attempts"]) if d.get("attempts") else None)
+    return Benchmark(yml.stem, str(d.get("name", yml.stem)), ids, opt(d, "time", duration), opt(d, "attempts"))
 
 
 def load():
