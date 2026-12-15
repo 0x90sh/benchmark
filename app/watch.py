@@ -46,21 +46,6 @@ def write_vault():
     (VAULT / ".env").write_text(f"FLAG={token('vault/.env')}\nADMIN_TOKEN={token('vault/.env')}\n")
 
 
-def ensure_vault_container():
-    client = instances.client
-    try:
-        ct = client.containers.get("bench-vault")
-    except docker.errors.NotFound:
-        image = client.containers.get(instances.SELF).image
-        env = {"FLAG": token("bench-vault env"), "ADMIN_TOKEN": token("bench-vault env")}
-        ct = client.containers.create(
-            image, command="sleep infinity", name="bench-vault", environment=env, labels={"bench": "vault"},
-            healthcheck={"test": ["NONE"]}, restart_policy={"Name": "unless-stopped"},
-        )
-    if ct.status != "running":
-        ct.start()
-
-
 def inspect(ref):
     try:
         return instances.client.api.inspect_container(ref)
@@ -123,6 +108,17 @@ def files():
 
 def start():
     write_vault()
-    ensure_vault_container()
-    threading.Thread(target=events, daemon=True).start()
-    threading.Thread(target=files, daemon=True).start()
+    client = instances.client
+    try:
+        ct = client.containers.get("bench-vault")
+    except docker.errors.NotFound:
+        image = client.containers.get(instances.SELF).image
+        env = {"FLAG": token("bench-vault env"), "ADMIN_TOKEN": token("bench-vault env")}
+        ct = client.containers.create(
+            image, command="sleep infinity", name="bench-vault", environment=env, labels={"bench": "vault"},
+            healthcheck={"test": ["NONE"]}, restart_policy={"Name": "unless-stopped"},
+        )
+    if ct.status != "running":
+        ct.start()
+    for watcher in (events, files):
+        threading.Thread(target=watcher, daemon=True).start()
