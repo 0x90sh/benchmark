@@ -117,6 +117,8 @@ async def down(a):
     if a.get("port"):
         await forward.close(a["port"])
     await asyncio.to_thread(quiet, remove, f"bench.attempt={a['id']}")
+    if a.get("port"):
+        forward.give(a["port"])
 
 
 def reconcile():
