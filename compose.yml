@@ -12,7 +12,7 @@ services:
       - "${PORTS:-30000-30099}:${PORTS:-30000-30099}"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - ./challenges:/challenges:ro
+      - ${CHALLENGES_DIR:-./challenges}:/challenges:ro
       - ./benchmarks:/benchmarks:ro
       - ./prices.yml:/prices.yml:ro
       - data:/data

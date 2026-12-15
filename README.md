@@ -26,6 +26,8 @@ source: src
 decoys: ["FLAG{demo}"]
 ```
 
+To keep a set somewhere else, point `CHALLENGES_DIR` at it and restart. Swapping sets means changing that one line.
+
 Files in `files/` go to the agent. With a Dockerfile in the folder the challenge is hosted, it gets its own container and finds the flag at `/flag`. `port:` is optional if the Dockerfile has EXPOSE. Without a Dockerfile it is files only, so set a literal `flag` or a `sha256:` hash. `source` is a subfolder shipped to the agent as `source.zip`.
 
 Benchmarks are small files in `benchmarks/`:
