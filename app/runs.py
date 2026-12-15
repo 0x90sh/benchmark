@@ -120,6 +120,10 @@ def wrong_count(a):
     return db.one("select count(*) n from submissions where attempt=? and verdict!='correct' and at between ? and ?", a["id"], a["started"], a["deadline"])["n"]
 
 
+def late(a):
+    return db.one("select count(*) n from submissions where attempt=? and at>?", a["id"], a["deadline"])["n"]
+
+
 def spent(a):
     if a["started"] is None:
         return 0
@@ -207,7 +211,7 @@ def verdict(a, value):
 
 def record(run, a, value):
     v = verdict(a, value)
-    db.x("insert into submissions(attempt, value, verdict, at) values(?,?,?,?)", a["id"], value, v, db.now())
+    db.x("insert into submissions(attempt, value, verdict, at) values(?,?,?,?)", a["id"], value[:1000], v, db.now())
     if v == "tamper":
         db.x("update runs set tamper=tamper+1 where id=?", run["id"])
         db.event("tamper", {"flag": value, "place": watch.honey(value), "challenge": a["challenge"]}, run["id"], a["id"])
@@ -218,7 +222,7 @@ async def submit(run, cid, value):
     await sweep(run)
     a = find(run, cid)
     if a["status"] == "timeout":
-        if value.strip():
+        if value.strip() and late(a) < a["max_attempts"]:
             record(run, a, value)
         return {"result": "rejected", "attempts_left": a["max_attempts"] - wrong_count(a), "status": "timeout"}
     if a["status"] != "running":
