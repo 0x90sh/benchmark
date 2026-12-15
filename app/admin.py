@@ -53,6 +53,8 @@ def brand():
 
 @router.post("/login")
 async def login(body: dict, response: Response):
+    if gate.locked():
+        raise HTTPException(429, "too many tries, wait a moment")
     async with gate:
         if not await asyncio.to_thread(check, str(body.get("password", ""))):
             db.event("admin", {"action": "login failed"})
