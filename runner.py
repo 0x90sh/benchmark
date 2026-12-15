@@ -1,6 +1,7 @@
 import ctypes
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -19,11 +20,10 @@ def fail(msg):
 
 def kill(proc):
     try:
-        if os.name == "nt":
-            ctypes.windll.kernel32.TerminateJobObject(proc.job, 1)
-        else:
-            import signal
+        if os.name != "nt":
             os.killpg(proc.pid, signal.SIGKILL)
+        elif not (proc.job and ctypes.windll.kernel32.TerminateJobObject(proc.job, 1)):
+            proc.kill()
     except OSError:
         pass
 
@@ -86,7 +86,8 @@ if os.name == "nt":
     k32.CreateJobObjectW.restype = ctypes.c_void_p
     k32.AssignProcessToJobObject.argtypes = k32.TerminateJobObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
     proc.job = k32.CreateJobObjectW(None, None)
-    k32.AssignProcessToJobObject(proc.job, int(proc._handle))
+    if proc.job and not k32.AssignProcessToJobObject(proc.job, int(proc._handle)):
+        proc.job = None
 try:
     proc.stdin.write(prompt)
     proc.stdin.close()
