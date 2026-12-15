@@ -155,7 +155,8 @@ def board(benchmark: str):
 
 @router.get("/log", dependencies=[Depends(authed)])
 def log_events():
-    return db.q("select * from (select * from events where run is null order by id desc limit 200) order by id")
+    events = db.q("select * from (select * from events where run is null order by id desc limit 200) order by id")
+    return {"events": events, "tamper": db.one("select count(*) n from events where run is null and kind='tamper'")["n"]}
 
 
 @router.get("/export", dependencies=[Depends(authed)])

@@ -100,8 +100,7 @@ function runRow(r) {
 }
 
 async function tally() {
-  const n = (await api('log')).filter(e => e.kind == 'tamper').length
-  $('#logn').textContent = n || ''
+  $('#logn').textContent = (await api('log')).tamper || ''
 }
 
 async function runs(g) {
@@ -166,13 +165,14 @@ function feed(d) {
 }
 
 async function log(g) {
-  const list = (await api('log')).reverse()
+  const d = await api('log'), list = d.events.reverse()
   draw(g, `
     <div class="head"><h1>log</h1></div>
+    ${list.length ? '' : '<p class="none">Nothing outside a run yet.</p>'}
     <ol class="feed">${list.map(e => `<li${e.kind == 'tamper' ? ' class="hot"' : ''}>
       <time>${hms(e.at)}</time><span>${esc(e.kind)}</span><span>${esc(detail(e))}</span>
-    </li>`).join('') || '<li><span class="none">Nothing outside a run yet.</span></li>'}</ol>`)
-  $('#logn').textContent = list.filter(e => e.kind == 'tamper').length || ''
+    </li>`).join('')}</ol>`)
+  $('#logn').textContent = d.tamper || ''
 }
 
 function attempt(a, subs) {
