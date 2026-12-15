@@ -34,7 +34,7 @@ def build(c):
         except docker.errors.ImageNotFound:
             client.images.build(path=str(c.path), tag=tag, labels={"bench": "image"}, rm=True)
         exposed(tag, c)
-        BUILDS[c.id] = "ready"
+        BUILDS[c.id] = "ready" if c.port else "failed: no port, set port: or EXPOSE"
     except docker.errors.BuildError as e:
         lines = [l.get("stream") or l.get("error") or "" for l in e.build_log]
         BUILDS[c.id] = "failed: " + ([l.strip() for l in lines if l.strip()] or [str(e)])[-1]
