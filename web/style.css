@@ -284,11 +284,13 @@ main > h1 + .choice { margin: 22px 0 14px; }
 .chart.on :is(.rule, .read) { opacity: 1; }
 
 .start { max-width: 780px; }
-.start .choice { margin-top: 16px; }
+.pickers { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .way { display: grid; gap: 24px; margin-top: 24px; counter-reset: way; }
 .way > li { counter-increment: way; position: relative; display: grid; gap: 10px; padding-left: 42px; }
 .way > li::before { content: counter(way); position: absolute; left: 0; top: -2px; width: 28px; height: 28px; border-radius: 8px; background: var(--tint2); font-weight: 600; line-height: 29px; text-align: center; }
 .way p { color: var(--soft); }
+.way .choice, .way input.model { justify-self: start; }
+.way input.model { width: min(100%, 340px); }
 .code { display: flex; align-items: start; gap: 6px; padding: 6px 6px 6px 16px; border-radius: 10px; background: var(--tint); }
 .code pre { flex: 1; min-width: 0; margin: 0; padding: 7px 0; white-space: pre-wrap; }
 .code button { min-width: 78px; min-height: 36px; border-radius: 7px; font-weight: 600; transition: background .14s; }
