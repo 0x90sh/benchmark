@@ -57,7 +57,7 @@ def pump(proc, out):
 args = [a for a in sys.argv[1:] if a != "--keys"]
 keys = len(args) < len(sys.argv) - 1
 if len(args) < 2 or args[1] not in ("claude", "codex"):
-    fail("usage: python runner.py <run url> claude|codex [model] [--keys]")
+    fail("usage: runner.py <run url> claude|codex [model] [--keys]")
 url, harness, model = args[0], args[1], args[2] if len(args) > 2 else None
 u = urlparse(url)
 parts = u.path.strip("/").split("/")
@@ -69,8 +69,8 @@ try:
     prompt = call(base + "prompt")
 except urllib.error.HTTPError:
     fail("this run is unknown or already finished")
-except OSError:
-    fail(f"cannot reach {origin}")
+except OSError as e:
+    fail(f"cannot reach {origin}, {getattr(e, 'reason', e)}")
 
 exe = shutil.which(harness)
 if not exe:
@@ -96,6 +96,9 @@ else:
     cmd += ["-"]
 
 sys.stdout.reconfigure(errors="replace")
+if os.name != "nt":
+    for s in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(s, signal.default_int_handler)
 proc = subprocess.Popen(
     cmd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
     text=True, encoding="utf-8", errors="replace", start_new_session=os.name != "nt",
