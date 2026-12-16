@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -6 480 346" width="480" height="346">
+  <style>
+  .ground { fill: rgb(20 32 38 / .2); }
+  .shine { fill: none; stroke: #f6cf95; stroke-width: 5; }
+  .grain { fill: none; stroke: #a5672f; stroke-width: 3.2; }
+  .blush { fill: #ee7f6b; stroke: none; opacity: .75; }
+  .look circle { fill: #3b2213; stroke: none; }
+  .look .spark { fill: #fff; }
+  .open { animation: blink 5.2s 1.6s infinite; transform-box: fill-box; transform-origin: center; }
+  .shut, .glad, .smile, .frown { fill: none; stroke-width: 6; }
+  .shut, .glad, .frown { opacity: 0; }
+  @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.08); } }
+  @media (prefers-reduced-motion: reduce) { .open { animation: none; } }
+</style>
+  <ellipse class="ground" cx="240" cy="327" rx="214" ry="11"/>
+  <g class="whole" stroke="#3b2213" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M119 262L122 300Q122 310 132 310H139Q148 310 148 300L150 262z" fill="#8a5127"/><path d="M331 262L334 300Q334 310 344 310H351Q360 310 360 300L362 262z" fill="#8a5127"/><path d="M76 44C75 110 76 170 74 226H102C100 170 101 110 100 44z" fill="#b3733a"/><path d="M380 44C379 110 380 170 378 226H406C404 170 405 110 404 44z" fill="#b3733a"/>
+    <path d="M50 112C150 106 330 106 430 112C446 113 450 120 449 129C448 141 444 146 428 147C330 153 150 153 52 147C36 146 32 141 31 129C30 120 34 113 50 112z" fill="#d8994f"/>
+    <path d="M54 121C150 115 330 115 424 121" class="shine"/>
+    <path d="M70 138q40 -5 84 -2M196 137q60 3 108 -1M340 137q34 -3 62 0" class="grain plank"/>
+    <path d="M52 22C150 13 330 13 428 22C450 24 457 38 456 57C455 78 448 89 426 91C330 98 150 98 54 91C32 89 25 78 24 57C23 38 30 24 52 22z" fill="#d8994f"/>
+    <path d="M58 33C150 25 330 25 422 33" class="shine"/>
+    <path d="M44 74q36 8 74 5M362 80q40 2 72 -8M60 60q14 -9 32 -6M398 48q18 2 30 10" class="grain"/>
+    <path d="M70 58c8 -6 20 -4 20 3s-14 9 -18 3" class="grain"/>
+    <g class="face">
+      <ellipse cx="164" cy="68" rx="15" ry="9" class="blush"/><ellipse cx="316" cy="68" rx="15" ry="9" class="blush"/>
+      <g class="open"><g class="look"><circle cx="196" cy="55" r="12"/><circle cx="284" cy="55" r="12"/><circle cx="200.5" cy="50" r="4.2" class="spark"/><circle cx="288.5" cy="50" r="4.2" class="spark"/><circle cx="192" cy="60" r="2" class="spark"/><circle cx="280" cy="60" r="2" class="spark"/></g></g>
+      <path class="shut" d="M183 55q13 11 26 0M271 55q13 11 26 0"/>
+      <path class="glad" d="M183 59q13 -15 26 0M271 59q13 -15 26 0"/>
+      <path class="smile" d="M222 63q18 18 36 0"/>
+      <path class="frown" d="M226 75q14 -12 28 0"/>
+    </g>
+    <path d="M52 206C150 202 330 202 428 206L464 246H16z" fill="#efbd78"/>
+    <path d="M44 226C150 222 330 222 436 226" class="grain"/>
+    <path d="M92 214q40 -3 70 0M250 213q60 -2 100 1M120 236q50 -3 110 0M300 237q50 -3 84 0" class="grain"/>
+    <path d="M62 266C62 286 60 300 56 314Q54 328 68 328H96Q109 328 106 314C102 300 110 286 110 266z" fill="#d8994f"/>
+  <path d="M73 282q2 16 -2 30M91 282q2 12 0 24" class="grain"/><g transform="matrix(-1 0 0 1 480 0)"><path d="M62 266C62 286 60 300 56 314Q54 328 68 328H96Q109 328 106 314C102 300 110 286 110 266z" fill="#d8994f"/>
+  <path d="M73 282q2 16 -2 30M91 282q2 12 0 24" class="grain"/></g>
+    <path d="M30 240C150 235 330 235 450 240C466 241 472 248 471 258C470 270 465 276 450 277C330 283 150 283 30 277C15 276 10 270 9 258C8 248 14 241 30 240z" fill="#d8994f"/>
+    <path d="M34 249C150 244 330 244 446 249" class="shine"/>
+    <circle cx="40" cy="260" r="5" fill="#efbd78" stroke-width="4"/><circle cx="440" cy="260" r="5" fill="#efbd78" stroke-width="4"/>
+  </g>
+</svg>

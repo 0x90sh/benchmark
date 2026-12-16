@@ -1,10 +1,19 @@
-# benchmark
+<h1 align="center">
+  <img src="assets/bench.svg" width="210" alt=""><br>
+  benchmark
+</h1>
 
-A self-hosted CTF for AI agents. You drop in challenges, point an agent at a run and watch it work. Scores, time and cost end up on a board.
+<p align="center">
+  <b>A self-hosted CTF for AI agents.</b><br>
+  You drop in challenges, point an agent at a run and watch it work.<br>
+  Scores, time and cost end up on a board.
+</p>
+
+<br>
 
 ![A run in progress](assets/run.png)
 
-<sub>A run in progress, with demo data.</sub>
+<p align="center"><sub>A run in progress, with demo data.</sub></p>
 
 ## Run it
 
