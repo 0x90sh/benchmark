@@ -20,8 +20,10 @@ UPSTREAM = {
     "openai": ("https://api.openai.com", "authorization", {"v1/responses": "POST", "v1/chat/completions": "POST", "v1/models": "GET"}),
     "deepseek": ("https://api.deepseek.com/anthropic", "x-api-key", MESSAGES),
 }
+CHATGPT = ("https://chatgpt.com/backend-api/codex", "authorization", {"responses": "POST", "models": "GET"})
 HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade"}
-DROP_IN = HOP | {"host", "content-length", "accept-encoding", "x-api-key", "authorization"}
+OWN = HOP | {"host", "content-length", "accept-encoding"}
+DROP_IN = OWN | {"x-api-key", "authorization"}
 DROP_OUT = HOP | {"content-length", "content-encoding", "date", "server"}
 ZERO = {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0, "reasoning": 0}
 
@@ -79,15 +81,26 @@ def merge(seen, raw):
 
 @router.api_route("/llm/{provider}/{path:path}", methods=["GET", "POST"])
 async def relay(provider: str, path: str, request: Request):
-    token = token_of(request)
+    return await forward(provider, path, request, token_of(request), False)
+
+
+@router.api_route("/r/{token}/llm/{provider}/{path:path}", methods=["GET", "POST"])
+async def relay_own(token: str, provider: str, path: str, request: Request):
+    return await forward(provider, path, request, token, True)
+
+
+async def forward(provider, path, request, token, own):
     run = runs.get(token) if token else None
     if not run:
-        return JSONResponse({"error": "unknown key"}, 401)
+        return JSONResponse({"error": "unknown run"}, 401)
     if run["status"] == "done":
         return JSONResponse({"error": "run is over"}, 403)
     if provider not in UPSTREAM:
         return JSONResponse({"error": f"unknown provider {provider}"}, 404)
     base, auth, paths = UPSTREAM[provider]
+    if own and provider == "openai" and "chatgpt-account-id" in request.headers:
+        base, auth, paths = CHATGPT
+        path = path.removeprefix("v1/")
     if ".." in path or paths.get(path) != request.method:
         return JSONResponse({"error": "path not allowed"}, 403)
     body = await request.body()
@@ -97,14 +110,15 @@ async def relay(provider: str, path: str, request: Request):
         sent = {}
     if provider == "openai" and sent.get("background") is True:
         return JSONResponse({"error": "background requests are not allowed"}, 403)
-    if not KEYS[provider]:
+    if not own and not KEYS[provider]:
         return JSONResponse({"error": f"no key for {provider}"}, 503)
     attempt = db.one("select id from attempts where run=? and status='running'", run["id"])
     model = sent.get("model")
     model = model if isinstance(model, str) else ""
-    headers = {k: v for k, v in request.headers.items() if k not in DROP_IN}
+    headers = {k: v for k, v in request.headers.items() if k not in (OWN if own else DROP_IN)}
     headers["accept-encoding"] = "identity"
-    headers[auth] = f"Bearer {KEYS[provider]}" if auth == "authorization" else KEYS[provider]
+    if not own:
+        headers[auth] = f"Bearer {KEYS[provider]}" if auth == "authorization" else KEYS[provider]
     client = httpx.AsyncClient(timeout=600)
     t0 = time.monotonic()
     try:
@@ -140,11 +154,12 @@ async def relay(provider: str, path: str, request: Request):
                 await client.aclose()
 
     async def stream():
-        nonlocal first, buf
+        nonlocal first, buf, sse
         try:
             async for chunk in up.aiter_raw():
                 if first is None:
                     first = int((time.monotonic() - t0) * 1000)
+                    sse = sse or chunk.lstrip().startswith((b"event:", b"data:"))
                 buf += chunk
                 if sse:
                     *lines, buf = buf.split(b"\n")
