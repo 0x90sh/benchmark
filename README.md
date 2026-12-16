@@ -51,9 +51,9 @@ curl -O http://localhost:8000/runner.py
 python runner.py <run url> claude|codex [model]
 ```
 
-Or paste the first message from the panel into any agent and set its model base URL to `<BENCH_URL>/llm/anthropic`, `/llm/openai/v1` or `/llm/deepseek`, with the run token as the key.
+The agent signs in the way it always does, so a Claude or ChatGPT subscription is enough. Its model calls still pass through the platform, which counts the tokens and prices them with `prices.yml`. Add `--keys` to spend the keys in `.env` instead (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`).
 
-Real model keys go in `.env` (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`) and prices go in `prices.yml`.
+Or paste the first message from the panel into any agent and set its model base URL to `<run url>llm/anthropic` or `<run url>llm/openai/v1`. With the keys in `.env` it is `<BENCH_URL>/llm/anthropic`, `/llm/openai/v1` or `/llm/deepseek` instead, with the run token as the key.
 
 ## On a server
 

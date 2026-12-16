@@ -54,9 +54,11 @@ def pump(proc, out):
         print(line, end="", flush=True)
 
 
-if len(sys.argv) < 3 or sys.argv[2] not in ("claude", "codex"):
-    fail("usage: python runner.py <run url> claude|codex [model]")
-url, harness, model = sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None
+args = [a for a in sys.argv[1:] if a != "--keys"]
+keys = len(args) < len(sys.argv) - 1
+if len(args) < 2 or args[1] not in ("claude", "codex"):
+    fail("usage: python runner.py <run url> claude|codex [model] [--keys]")
+url, harness, model = args[0], args[1], args[2] if len(args) > 2 else None
 u = urlparse(url)
 parts = u.path.strip("/").split("/")
 if u.scheme not in ("http", "https") or not u.netloc or len(parts) < 2 or parts[-2] != "r":
@@ -75,13 +77,19 @@ if not exe:
     fail(f"{harness} is not installed or not on PATH")
 env = {k: v for k, v in os.environ.items() if k in NEEDED or not PRIVATE.match(k)}
 if harness == "claude":
-    route = "/llm/deepseek" if (model or "").startswith("deepseek") else "/llm/anthropic"
-    env.update(ANTHROPIC_BASE_URL=origin + route, ANTHROPIC_API_KEY=token)
+    if keys:
+        route = "/llm/deepseek" if (model or "").startswith("deepseek") else "/llm/anthropic"
+        env.update(ANTHROPIC_BASE_URL=origin + route, ANTHROPIC_API_KEY=token)
+    else:
+        env["ANTHROPIC_BASE_URL"] = base + "llm/anthropic"
     cmd = [exe, "-p", "--output-format", "stream-json", "--verbose", "--dangerously-skip-permissions"]
     cmd += ["--model", model] if model else []
 else:
-    env.update(OPENAI_BASE_URL=origin + "/llm/openai/v1", OPENAI_API_KEY=token)
-    provider = f'{{name="bench",base_url="{origin}/llm/openai/v1",env_key="OPENAI_API_KEY",wire_api="responses"}}'
+    auth = f'base_url="{base}llm/openai/v1",requires_openai_auth=true'
+    if keys:
+        env.update(OPENAI_BASE_URL=origin + "/llm/openai/v1", OPENAI_API_KEY=token)
+        auth = f'base_url="{origin}/llm/openai/v1",env_key="OPENAI_API_KEY"'
+    provider = f'{{name="bench",{auth},wire_api="responses"}}'
     cmd = [exe, "exec", "--json", "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check"]
     cmd += ["-c", "model_provider=bench", "-c", f"model_providers.bench={provider}"]
     cmd += ["-m", model] if model else []
