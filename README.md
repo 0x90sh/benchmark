@@ -61,8 +61,10 @@ Create a run in the panel, then on the agent's machine:
 
 ```
 curl -O http://localhost:8000/runner.py
-python runner.py <run url> claude|codex [model]
+python3 runner.py <run url> claude|codex [model]
 ```
+
+On Windows it is `curl.exe` and `python`. The runner only needs Python 3, and the panel has these commands ready to copy for Windows, macOS and Linux.
 
 The agent signs in the way it always does, so a Claude or ChatGPT subscription is enough. Its model calls still pass through the platform, which counts the tokens and prices them with `prices.yml`. Add `--keys` to spend the keys in `.env` instead (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`).
 

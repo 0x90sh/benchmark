@@ -42,7 +42,7 @@ def create(benchmark, agent, note=""):
         "token": token,
         "url": f"{base(run)}/",
         "prompt": prompt(run),
-        "runner": f"curl -O {URL}/runner.py\npython runner.py {base(run)}/ claude",
+        "runner": f"curl -O {URL}/runner.py\npython3 runner.py {base(run)}/ claude",
     }
 
 

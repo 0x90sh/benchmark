@@ -5,8 +5,9 @@ const models = {
   claude: [['default', 'Default'], ['claude-fable-5-2', 'Fable 5.2'], ['claude-opus-5-5', 'Opus 5.5'], ['claude-sonnet-5-5', 'Sonnet 5.5'], ['claude-haiku-5-5', 'Haiku 5.5']],
   codex: [['gpt-5.6-sol', 'GPT-5.6 Sol'], ['gpt-5.6-terra', 'GPT-5.6 Terra'], ['gpt-5.6-luna', 'GPT-5.6 Luna']],
 }
-const ui = {who: 'claude', how: 'runner', pick: {claude: 'default', codex: 'gpt-5.6-sol'}, typed: {claude: '', codex: ''}}
-const win = /win/i.test(navigator.platform)
+const systems = [['win', 'Windows'], ['mac', 'macOS'], ['linux', 'Linux']]
+const sys = navigator.userAgentData?.platform || navigator.platform
+const ui = {who: 'claude', how: 'runner', os: /win/i.test(sys) ? 'win' : /mac/i.test(sys) ? 'mac' : 'linux', pick: {claude: 'default', codex: 'gpt-5.6-sol'}, typed: {claude: '', codex: ''}}
 
 const line = text => html`<div class="code"><pre>${text}</pre><button data-do="copy">Copy</button></div>`
 const choice = (label, act, pairs, on) => html`<div class="choice" role="group" aria-label="${label}">
@@ -25,7 +26,7 @@ function own(url) {
     return `codex${m ? ` -m ${m}` : ''} -c model_provider=bench -c "model_providers.bench=${bench}" --dangerously-bypass-approvals-and-sandbox`
   }
   const claude = `claude${m ? ` --model ${m}` : ''} --dangerously-skip-permissions`
-  return win
+  return ui.os == 'win'
     ? `$env:ANTHROPIC_BASE_URL = "${url}llm/anthropic"; ${claude}; Remove-Item Env:ANTHROPIC_BASE_URL`
     : `ANTHROPIC_BASE_URL=${url}llm/anthropic ${claude}`
 }
@@ -50,7 +51,7 @@ export function connect({url, prompt}) {
         <p>Key</p>${line(token)}</li>
     </ol>`
   const m = model(), name = names[ui.who]
-  const how = html`<div class="pickers">${who}${choice('How to start it', 'how', [['runner', 'With the runner'], ['hand', 'By hand']], ui.how)}</div>`
+  const how = html`<div class="pickers">${who}${choice('How to start it', 'how', [['runner', 'With the runner'], ['hand', 'By hand']], ui.how)}${choice('System', 'os', systems, ui.os)}</div>`
   if (ui.how == 'hand') return html`${how}
     <ol class="way" data-key="hand">
       ${picker()}
@@ -61,9 +62,10 @@ export function connect({url, prompt}) {
     </ol>`
   return html`${how}
     <ol class="way" data-key="runner">
-      <li><b>Get the runner, once per machine</b>${line(`${win ? 'curl.exe' : 'curl'} -O ${origin}/runner.py`)}</li>
+      <li><b>Get the runner, once per machine</b>${line(`curl${ui.os == 'win' ? '.exe' : ''} -O ${origin}/runner.py`)}
+        <p>It needs Python 3 and nothing else.</p></li>
       ${picker()}
-      <li><b>Start ${name} on the machine it should work from</b>${line(`python runner.py ${url} ${ui.who}${m ? ' ' + m : ''}`)}
+      <li><b>Start ${name} on the machine it should work from</b>${line(`${ui.os == 'win' ? 'python' : 'python3'} runner.py ${url} ${ui.who}${m ? ' ' + m : ''}`)}
         <p>It uses ${name}'s own login, so a subscription is enough. It saves a transcript and stops the agent when the run ends. Add <code>--keys</code> to spend the platform's keys instead.</p></li>
     </ol>`
 }
@@ -74,6 +76,7 @@ export const input = {model: v => ui.typed[ui.who] = v}
 export const acts = {
   who: k => ui.who = k,
   how: k => ui.how = k,
+  os: k => ui.os = k,
   model: k => {
     ui.pick[ui.who] = k
     if (k == 'other') requestAnimationFrame(() => document.querySelector('input.model')?.focus())
