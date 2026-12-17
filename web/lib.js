@@ -2,6 +2,8 @@ import {letterOf} from './flags.js'
 
 export const $ = (s, el = document) => el.querySelector(s)
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+export const sky = matchMedia('(prefers-color-scheme: dark)')
+export const dark = () => document.documentElement.dataset.theme == 'dark'
 
 class Safe {
   constructor(s) {

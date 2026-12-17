@@ -1,7 +1,7 @@
 import {beasts} from './beasts.js'
 import {bench, logo} from './bench.js'
 import {symbols} from './flags.js'
-import {$, api, Away, calm, copy, html, morph, now, clock, pole, say} from './lib.js'
+import {$, api, Away, calm, copy, dark, html, morph, now, clock, pole, say, sky} from './lib.js'
 import * as sheet from './sheet.js'
 import {store} from './store.js'
 import runs from './runs.js'
@@ -185,10 +185,30 @@ function hush(f) {
   $('.note', f).textContent = ''
 }
 
+function shade() {
+  const to = localStorage.theme || (sky.matches ? 'dark' : 'light')
+  document.documentElement.dataset.theme = to
+  $('#theme').ariaPressed = to == 'dark'
+  if (line?.gl) line.draw()
+}
+
+function flip(b) {
+  const to = dark() ? 'light' : 'dark', root = document.documentElement
+  if (to == (sky.matches ? 'dark' : 'light')) localStorage.removeItem('theme')
+  else localStorage.theme = to
+  if (!document.startViewTransition || calm) return shade()
+  const {x, y, width, height} = b.getBoundingClientRect(), cx = x + width / 2, cy = y + height / 2
+  root.style.setProperty('--at', `${cx}px ${cy}px`)
+  root.style.setProperty('--r', Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) + 'px')
+  root.classList.add('flip')
+  document.startViewTransition(shade).finished.finally(() => root.classList.remove('flip'))
+}
+
 const acts = {
   new: id => sheet.open(go, id),
   copy: (_, b) => copy(b.previousElementSibling.textContent, b),
   again: () => go(),
+  theme: (_, b) => flip(b),
   async leave() {
     await api('logout', {method: 'POST'})
     login()
@@ -283,6 +303,8 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => document.hidden || refresh())
 addEventListener('hashchange', () => go())
 addEventListener('resize', () => here.page && nav(here.page.tab))
+sky.addEventListener('change', shade)
+shade()
 
 function dress() {
   const {name, accent, logo: own} = store.brand, mark = own || 'data:image/svg+xml,' + encodeURIComponent(logo().s)

@@ -1,5 +1,5 @@
 import {portrait} from './beasts.js'
-import {calm} from './lib.js'
+import {calm, dark} from './lib.js'
 
 const N = 10, M = 11, ROW = N + 1, P = ROW * (M + 1), STEP = 1 / 60
 const FINE = 3, FN = N * FINE, FM = M * FINE, FROW = FN + 1
@@ -224,7 +224,6 @@ export class Line {
     this.flags = names.map((name, i) => new Flag(name, i))
     this.rows = []
     this.hand = {x: -999, y: -999, vx: 0, vy: 0, force: 0}
-    this.dark = matchMedia('(prefers-color-scheme: dark)')
     this.time = 40
     const pr = program(gl)
     gl.useProgram(pr)
@@ -247,7 +246,6 @@ export class Line {
     this.off = new AbortController()
     const on = {passive: true, signal: this.off.signal}
     document.addEventListener('visibilitychange', () => this.wake(), on)
-    this.dark.addEventListener('change', () => this.draw(), on)
     addEventListener('pointermove', e => {
       const [x, y] = this.spot(e), h = this.hand
       if (h.x > -900) {
@@ -341,7 +339,7 @@ export class Line {
   }
 
   draw() {
-    const {gl, u, el} = this, W = el.clientWidth, shade = this.dark.matches ? .86 : 1
+    const {gl, u, el} = this, W = el.clientWidth, shade = dark() ? .86 : 1
     gl.viewport(0, 0, el.width, el.height)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.uniform2f(u.size, W, el.clientHeight)

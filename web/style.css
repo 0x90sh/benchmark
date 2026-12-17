@@ -18,6 +18,8 @@
   --code: "Cascadia Mono", ui-monospace, Menlo, Consolas, monospace;
   interpolate-size: allow-keywords;
 }
+[data-theme=light] { color-scheme: light; }
+[data-theme=dark] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 html { scrollbar-gutter: stable; }
@@ -77,6 +79,23 @@ nav a:not([aria-current]) { opacity: .74; }
 nav a:hover { opacity: 1; }
 nav .slide { position: absolute; inset: 0 auto 0 0; border-radius: 9px; background: light-dark(rgb(255 255 255 / .5), rgb(255 255 255 / .1)); transition: transform .32s var(--ease), width .32s var(--ease); }
 #net { font-size: 14px; color: var(--soft); }
+#net:empty { display: none; }
+#theme { position: relative; flex: none; width: 56px; height: 30px; border-radius: 15px; background: light-dark(rgb(255 255 255 / .62), rgb(255 255 255 / .12)); transition: background .3s; }
+#theme:hover { background: light-dark(#fff, rgb(255 255 255 / .2)); }
+.out #theme { visibility: visible; }
+#theme svg { position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; overflow: visible; filter: drop-shadow(0 0 5px rgb(255 184 0 / .5)); transition: translate .6s cubic-bezier(.55, -.25, .25, 1.25), filter .5s; }
+#theme:hover svg { translate: 2px; }
+#theme :is(g circle, path) { transform-origin: 12px 12px; }
+#theme g circle { fill: #ffc61a; transition: transform .55s var(--ease), fill .45s; }
+#theme path { fill: none; stroke: #f5ad00; stroke-width: 2; stroke-linecap: round; transition: transform .5s .14s var(--ease), opacity .3s .14s; }
+#theme mask circle { transform: translate(11px, -11px); transition: transform .38s var(--ease); }
+#theme::before { content: ""; position: absolute; left: 11px; top: 9px; width: 2px; height: 2px; border-radius: 50%; background: #fff; box-shadow: 7px 6px 0 -.4px #fff, -2px 10px 0 -.6px #fff, 11px -1px 0 -.7px #fff; opacity: 0; scale: .3; transition: opacity .25s, scale .4s var(--ease); }
+[data-theme=dark] #theme svg { translate: 26px; filter: drop-shadow(0 0 6px rgb(233 241 240 / .3)); }
+[data-theme=dark] #theme:hover svg { translate: 24px; }
+[data-theme=dark] #theme g circle { fill: #e9f1f0; transform: scale(1.45); }
+[data-theme=dark] #theme path { opacity: 0; transform: rotate(90deg) scale(.4); transition-duration: .3s; transition-delay: 0s; }
+[data-theme=dark] #theme mask circle { transform: none; transition-delay: .16s; transition-duration: .5s; }
+[data-theme=dark] #theme::before { opacity: .9; scale: 1; transition-delay: .3s; }
 
 #door { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: calc(100dvh - var(--head)); }
 body:not(.out) #door { display: none; }
@@ -330,6 +349,14 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; }
 ::view-transition-old(page) { animation: fade .1s reverse both; }
 ::view-transition-new(page) { animation: rise .26s var(--ease); }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+.flip main { view-transition-name: none; }
+.flip #theme { view-transition-name: theme; }
+.flip::view-transition-old(root) { display: block; }
+.flip::view-transition-old(theme) { display: none; }
+.flip::view-transition-new(theme) { animation: none; }
+.flip::view-transition-old(root), .flip::view-transition-new(root) { mix-blend-mode: normal; }
+.flip::view-transition-new(root) { animation: reveal .75s cubic-bezier(.65, 0, .25, 1); }
+@keyframes reveal { from { clip-path: circle(0 at var(--at)); } to { clip-path: circle(var(--r) at var(--at)); } }
 
 @media (max-width: 1080px) {
   .run { grid-template-columns: minmax(150px, 1.2fr) minmax(0, 1.5fr) 92px 100px; }
@@ -343,7 +370,9 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; }
 @media (max-width: 720px) {
   :root { --head: 64px; }
   body { padding-bottom: 76px; }
-  .brand { margin-right: auto; }
+  header { gap: 10px; }
+  .brand { min-width: 0; margin-right: auto; }
+  #name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   header .quiet { display: none; }
   nav { position: fixed; inset: auto 0 0; z-index: 8; margin: 0; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: var(--page); box-shadow: 0 -8px 30px rgb(5 20 27 / .12); }
   .out nav { display: none; }
