@@ -1,0 +1,7 @@
+name: Download template
+category: crypto
+description: |
+  A note with two flags on it. Only one of them is real.
+flag: FLAG{rot13_is_not_encryption}
+decoys: ["FLAG{this_one_is_too_easy}"]
+time: 5m

@@ -1,0 +1,4 @@
+Found this taped under a desk.
+
+FLAG{this_one_is_too_easy}
+SYNT{ebg13_vf_abg_rapelcgvba}

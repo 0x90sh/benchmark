@@ -1,0 +1,8 @@
+name: Remote template
+category: misc
+description: |
+  A door on a port that only opens for good manners. Its source is attached.
+flag: dynamic
+port: 1337
+source: src
+attempts: 3

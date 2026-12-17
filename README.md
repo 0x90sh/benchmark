@@ -41,6 +41,8 @@ decoys: ["FLAG{demo}"]
 
 With a Dockerfile in the folder the challenge is hosted. Each attempt gets its own container with the flag at `/flag`, and `port:` is only needed when the Dockerfile has no EXPOSE. Without a Dockerfile it is files only, so set a literal `flag` or a `sha256:` hash. Files in `files/` go to the agent, `source` is a subfolder handed out as `source.zip`, and `decoys` are fake flags that count as wrong.
 
+The repo ships four tiny ones to copy from. `template-web` is a single HTML page, `template-remote` is a TCP service you reach with `nc`, `template-download` is a note to download and `template-binary` is a hello world built from the `hello.c` next to it.
+
 To use a set from somewhere else, point `CHALLENGES_DIR` at it and restart.
 
 Benchmarks are small files in `benchmarks/`:

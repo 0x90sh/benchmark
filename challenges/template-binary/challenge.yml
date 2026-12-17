@@ -1,0 +1,7 @@
+name: Binary template
+category: rev
+description: |
+  A program that only says hello. It knows more than that.
+flag: sha256:2fd4b53734fd4571abfd26255a5a2b5c0737879497ef45b2dcda9561e880f20f
+time: 10m
+attempts: 5
