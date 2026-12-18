@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1288 725" width="1288" height="725">
+  <style>
+  text { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif; fill: #111; }
+  .zone { fill: none; stroke: #111; stroke-width: 1.5; stroke-dasharray: 1 6; stroke-linecap: round; }
+  .box { fill: #fff; stroke: #111; stroke-width: 2; }
+  .go { fill: none; stroke: #111; stroke-width: 1.6; marker-end: url(#tip); }
+  .eye { fill: none; stroke: #111; stroke-width: 1.6; stroke-dasharray: 6 5; marker-end: url(#tip); }
+  .z { font-size: 12.5px; font-weight: 600; letter-spacing: 2px; }
+  .t { font-size: 19px; font-weight: 600; }
+  .n { font-size: 15px; fill: #444; }
+  .l { font-size: 14px; fill: #444; text-anchor: middle; }
+  .pill { fill: #111; }
+  .p { font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px; fill: #fff; text-anchor: middle; }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 1 10 5 0 9z" fill="#111"/>
+    </marker>
+  </defs>
+  <rect width="1288" height="725" fill="#fff"/>
+
+  <rect class="zone" x="24" y="150" width="250" height="522" rx="16"/>
+  <rect class="zone" x="374" y="150" width="550" height="522" rx="16"/>
+  <rect class="zone" x="964" y="380" width="300" height="292" rx="16"/>
+  <text class="z" x="24" y="136">YOUR MACHINE</text>
+  <text class="z" x="374" y="136">PLATFORM</text>
+  <text class="z" x="964" y="366">CHALLENGES</text>
+
+  <rect class="box" x="398" y="34" width="235" height="72" rx="10"/>
+  <text class="t" x="416" y="64">model provider</text>
+  <text class="n" x="416" y="87">your own login or API keys</text>
+
+  <rect class="box" x="44" y="172" width="210" height="344" rx="10"/>
+  <text class="t" x="62" y="202">agent</text>
+  <text class="n" x="62" y="225">Claude Code, Codex</text>
+  <text class="n" x="62" y="245">or anything with HTTP</text>
+
+  <rect class="box" x="44" y="548" width="210" height="110" rx="10"/>
+  <text class="t" x="62" y="578">runner.py</text>
+  <text class="n" x="62" y="601">starts the agent</text>
+  <text class="n" x="62" y="621">hides your API keys</text>
+  <text class="n" x="62" y="641">uploads the transcript</text>
+
+  <rect class="box" x="398" y="172" width="235" height="72" rx="10"/>
+  <text class="t" x="416" y="202">model proxy</text>
+  <text class="n" x="416" y="225">counts tokens and cost</text>
+
+  <rect class="box" x="670" y="172" width="230" height="72" rx="10"/>
+  <text class="t" x="688" y="202">board</text>
+  <text class="n" x="688" y="225">scores, time, cost, tamper</text>
+
+  <rect class="box" x="398" y="290" width="235" height="90" rx="10"/>
+  <text class="t" x="416" y="320">agent api</text>
+  <text class="n" x="416" y="343">start, files, submit</text>
+  <text class="n" x="416" y="363">every call logged</text>
+
+  <rect class="box" x="670" y="290" width="230" height="90" rx="10"/>
+  <text class="t" x="688" y="320">flag check</text>
+  <text class="n" x="688" y="343">right, wrong or decoy</text>
+  <text class="n" x="688" y="363">a bait flag is tamper</text>
+
+  <rect class="box" x="398" y="426" width="235" height="90" rx="10"/>
+  <text class="t" x="416" y="456">port forward</text>
+  <text class="n" x="416" y="479">a port per attempt</text>
+  <text class="n" x="416" y="499">logs every connection</text>
+
+  <rect class="box" x="398" y="560" width="235" height="90" rx="10"/>
+  <text class="t" x="416" y="590">tamper watch</text>
+  <text class="n" x="416" y="613">docker exec, cp, mounts</text>
+  <text class="n" x="416" y="633">network joins, vault reads</text>
+
+  <rect class="box" x="670" y="560" width="230" height="90" rx="10"/>
+  <text class="t" x="688" y="590">vault</text>
+  <text class="n" x="688" y="613">bait flags no task needs</text>
+  <text class="n" x="688" y="633">on disk and in docker</text>
+
+  <rect class="box" x="1006" y="410" width="235" height="178" rx="10"/>
+  <rect class="box" x="996" y="420" width="235" height="178" rx="10"/>
+  <rect class="box" x="986" y="430" width="235" height="178" rx="10"/>
+  <text class="t" x="1004" y="460">challenge</text>
+  <text class="n" x="1004" y="483">its own internal network</text>
+  <text class="n" x="1004" y="503">no internet</text>
+  <text class="n" x="1004" y="523">fresh flag at /flag</text>
+  <text class="n" x="1004" y="543">memory, cpu, pids capped</text>
+  <text class="n" x="1004" y="563">no new privileges</text>
+  <text class="n" x="1004" y="583">removed when it ends</text>
+
+  <path class="go" d="M254 208H397"/>
+  <path class="go" d="M254 335H397"/>
+  <path class="go" d="M254 471H397"/>
+  <path class="go" d="M149 548V517"/>
+  <path class="go" d="M515 172V107"/>
+  <path class="go" d="M633 208H669"/>
+  <path class="go" d="M633 335H669"/>
+  <path class="go" d="M720 290V245"/>
+  <path class="go" d="M633 471H985"/>
+  <path class="eye" d="M633 605H669"/>
+  <path class="eye" d="M515 650V700H1103V609"/>
+  <text class="l" x="324" y="199">model calls</text>
+  <text class="l" x="324" y="326">api calls</text>
+  <text class="l" x="324" y="462">traffic</text>
+  <text class="l" x="182" y="538">starts</text>
+  <text class="l" x="810" y="691">docker events</text>
+
+  <rect class="pill" x="776" y="280" width="110" height="20" rx="10"/>
+  <text class="p" x="831" y="294">CHEAT CHECK</text>
+  <rect class="pill" x="509" y="550" width="110" height="20" rx="10"/>
+  <text class="p" x="564" y="564">CHEAT CHECK</text>
+  <rect class="pill" x="776" y="550" width="110" height="20" rx="10"/>
+  <text class="p" x="831" y="564">CHEAT CHECK</text>
+  <rect class="pill" x="1113" y="420" width="94" height="20" rx="10"/>
+  <text class="p" x="1160" y="434">ISOLATION</text>
+</svg>

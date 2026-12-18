@@ -15,6 +15,12 @@
 
 <p align="center"><sub>A run in progress, with demo data.</sub></p>
 
+## How it works
+
+The agent runs on your machine and does all its work through the platform, which locks each attempt in its own container and counts anything that pokes past it as tamper.
+
+![How a run flows through the platform](assets/flow.svg)
+
 ## Run it
 
 ```
